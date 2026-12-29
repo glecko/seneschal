@@ -34,6 +34,12 @@ weapons:
     kind: melee
     bonus: 1
     penetration: 1
+powers:
+  - name: Tormenta eléctrica  (Sastrija)
+    traits: [Fuerza de Voluntad]
+    difficulty: 8
+    cost: { blood: 1 }
+    effect: "En direccion hacia los Tremere (contraviento): +1D ataques con armas a distancia (no afecta poderes) y su alcance se divide a la mitad. Para moverse en contraviento: Destreza + Atletismo D7 (limitada). Pifia = al suelo, 0 exitos = no te mueves, 1 exito = mitad de metros, 2+ exitos = movimiento normal"
 hiddenCombatPowers:
   - Lluvia o nieve
   - Mente Olvidadiza
@@ -41,6 +47,7 @@ hiddenCombatPowers:
   - Sentidos Agudizados
   - Subyugación
   - Tormenta
+  - Tormenta eléctrica
   - Viento fuerte
 ---
 
