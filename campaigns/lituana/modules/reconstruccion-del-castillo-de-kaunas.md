@@ -40,7 +40,7 @@ Tiran Inteligencia + Academicismo + Marcial D8. Según éxitos saben que:
 
 ### Planning
 
-Los jugadores dibujan (en un din A4) un plano del castillo que quieren construir. Tienen que acabarlo antes de que llegue el invierno. En base al plano, el GM estima (secretamente) cuantas “labor units” (peones x semanas) necesitan para construirlo en base a la complejidad (castillo simple: ~200 labor units. Complejo: ~300).
+Los jugadores dibujan (en un din A4) un plano del castillo que quieren construir. Tienen que acabarlo antes de que llegue el invierno. En base al plano, el GM estima (secretamente) cuantas “labor units” (peones x semanas) necesitan para construirlo en base a la complejidad (castillo simple: ~250 labor units. Complejo: ~350).
 
 Todos los jugadores tiran Inteligencia + Senescal D6 y suman los éxitos. Cuantos más éxitos, mejor estimarán si se les está yendo la flapa.
 
@@ -131,6 +131,8 @@ El castillo progresa 1 punto por peón contratado (suponiendo que tienen a todos
 
 1. Avg lvl de los maestros / 3
 2. Moral / 10
+
+También se tira un D10 que representa el factor suerte a la hora de construir, y su resultado se suma al progreso del turno. Lo tiran los jugadores publicamente, y pueden re-rollearlo con resolución.
 
 Se necesitan 3x carros o 1x barco para transportar la piedra necesaria. Los jugadores no lo sabrán, simplemente en los primeros turnos verán que el progreso está ralentizado por que las piedras no llegan suficientemente rápido. A criterio del master en el momento cuanto.
 
