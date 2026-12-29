@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from 'react-dom'
 import type { Id, Page } from '../../core/model'
 import { DEFAULT_FONT, PRINT_TYPES, SIZES, printItem, printOf, printablesFrom, sidesOf, sizeName, type PrintSettings, type PrintType } from '../../core/print'
-import type { PrintResult } from '../../preload/api'
+import type { PrintResult } from '../../bridge/api'
 import { es } from '../../ui/strings'
 import parchment from '../shared/parchment.jpg'
 import printCss from '../shared/print.css?inline'

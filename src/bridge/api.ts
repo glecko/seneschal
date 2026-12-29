@@ -38,9 +38,19 @@ export interface FilesState {
 
 export type DmSnapshot = (ClosedSnapshot | OpenSnapshot) & { rules: AppRules }
 
+/** The buttons of the window, which the page only draws: Windows knows where they are. */
+export interface WindowButtons {
+  /** Under the pointer, and being pressed. */
+  over: WindowButton | ''
+  down: WindowButton | ''
+  maximized: boolean
+}
+export type WindowButton = 'minimize' | 'maximize' | 'close'
+
 export interface DmApi {
   get(): Promise<DmSnapshot>
   onSnapshot(listener: (snapshot: DmSnapshot) => void): void
+  onButtons(listener: (buttons: WindowButtons) => void): void
   dispatch(action: Action): Promise<{ miniAward: number; name: string } | undefined>
   undo(): Promise<boolean>
   redo(): Promise<boolean>
@@ -88,8 +98,8 @@ export interface PrintApi {
 
 /** The TV can only listen. */
 export interface TvApi {
-  get(): Promise<TvView>
-  onView(listener: (view: TvView) => void): void
+  /** The view there is now, and every one after it. */
+  watch(listener: (view: TvView) => void): void
 }
 
 declare global {

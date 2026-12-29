@@ -1,6 +1,9 @@
 import { linksFrom, type NameFinder } from './markdown'
 import type { Campaign, Id, Media } from './model'
 
+/** Where the shell serves the files, by the random names that it is given. */
+export const MEDIA = 'http://seneschal.localhost/media'
+
 /** A video is shown wherever an image is. */
 export const isVideo = ({ file }: Pick<Media, 'file'>): boolean => /\.mp4$/i.test(file ?? '')
 

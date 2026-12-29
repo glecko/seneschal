@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' seneschal: data:; media-src seneschal:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://localhost:*; script-src 'self'; frame-src https://www.youtube-nocookie.com"
+      content="default-src 'self'; img-src 'self' http://seneschal.localhost data:; media-src http://seneschal.localhost; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self' http://core.localhost https://www.youtube.com/oembed ipc: http://ipc.localhost ws://localhost:*; script-src 'self'; frame-src https://www.youtube-nocookie.com/embed/"
     />
     <title>Seneschal</title>
   </head>

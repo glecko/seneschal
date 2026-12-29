@@ -4,8 +4,8 @@ import type { Wound } from '../../../wod_system/src/health'
 import { actingIn } from '../../core/creatures'
 import type { Visibility } from '../../core/model'
 import { setAppRules } from '../../core/rules'
-import '../../preload/api'
-import type { DmSnapshot } from '../../preload/api'
+import type { DmSnapshot } from '../../bridge/api'
+import '../../bridge/dm'
 import { es } from '../../ui/strings'
 import '../shared/fonts.css'
 import { AppProvider, SCREENS, useApp, useCreateApp, useSnapshot, type Screen } from './app'
@@ -28,6 +28,7 @@ import { Reader } from './Reader'
 import { StatisticsScreen } from './Statistics'
 import { WebPlayer } from './WebPlayer'
 import { Welcome } from './Welcome'
+import { WindowButtons } from './WindowButtons'
 
 /** The left side of each screen. Whatever is looked up opens on the right, in the desk. */
 const MAIN: Record<Screen, ComponentType> = {
@@ -37,8 +38,12 @@ const MAIN: Record<Screen, ComponentType> = {
 
 function Root() {
   const snapshot = useSnapshot()
-  if (!snapshot) return null
-  return snapshot.open ? <Dm key={snapshot.folder} snapshot={snapshot} /> : <Welcome {...snapshot} />
+  return (
+    <>
+      {snapshot && (snapshot.open ? <Dm key={snapshot.folder} snapshot={snapshot} /> : <Welcome {...snapshot} />)}
+      <WindowButtons />
+    </>
+  )
 }
 
 function Dm({ snapshot }: { snapshot: Extract<DmSnapshot, { open: true }> }) {

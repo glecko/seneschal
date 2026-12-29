@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { FilesState } from '../../preload/api'
+import type { FilesState } from '../../bridge/api'
 import { es } from '../../ui/strings'
 import { useApp } from './app'
 import { Icon } from './Icon'

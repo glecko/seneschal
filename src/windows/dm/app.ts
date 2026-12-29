@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { getActor } from '../../core/creatures'
 import { createNameFinder, type NameFinder } from '../../core/markdown'
-import { sameAddress, youtubeOf } from '../../core/media'
+import { MEDIA, sameAddress, youtubeOf } from '../../core/media'
 import type { AppState, Id, PageKind } from '../../core/model'
 import type { Action } from '../../core/reducer'
 import { newId } from '../../core/search'
-import type { DmSnapshot, OpenSnapshot } from '../../preload/api'
+import type { DmSnapshot, OpenSnapshot } from '../../bridge/api'
 import { es } from '../../ui/strings'
 import type { Check } from '../../../wod_system/src/dice'
 import { exceedsAggravatedLimit } from '../../../wod_system/src/health'
@@ -270,8 +270,8 @@ export function useCreateApp(snapshot: OpenSnapshot): App {
   const pageTitle = (visit: Visit | undefined) => visit && campaign.pages[visit.page]?.title
   return {
     state, snapshot, findNames, dispatch,
-    mediaUrl: (id) => `seneschal://media/${media[id] ?? ''}`,
-    thumbUrl: (id) => `seneschal://media/${media[id] ?? ''}?small`,
+    mediaUrl: (id) => `${MEDIA}/${media[id] ?? ''}`,
+    thumbUrl: (id) => `${MEDIA}/${media[id] ?? ''}?small`,
     play: (song, image) => {
       const url = campaign.media[song]?.url
       const outside = url !== undefined && !youtubeOf(url)

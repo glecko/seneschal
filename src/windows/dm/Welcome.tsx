@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import icon from '../../../resources/icon.webp'
-import type { ClosedSnapshot } from '../../preload/api'
+import type { ClosedSnapshot } from '../../bridge/api'
 import { es } from '../../ui/strings'
 
 /** Nothing is open: which campaign to take, or a new one. */

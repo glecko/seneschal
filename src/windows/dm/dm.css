@@ -173,12 +173,53 @@ kbd {
   grid-template-columns: minmax(0, 47fr) minmax(0, 53fr) auto;
   gap: 0.8rem;
   align-items: center;
-  padding: 0 calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.8rem) 0 0.8rem;
+  padding: 0 calc(3 * 46px + 0.8rem) 0 0.8rem;
   -webkit-app-region: drag;
 }
 
 .bar > * {
   -webkit-app-region: no-drag;
+}
+
+/* In pixels, as they are in every window, and as the shell has them in `caption.rs`. */
+.window-buttons {
+  position: fixed;
+  z-index: 6;
+  top: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  height: 47px;
+  color: #8d968a;
+}
+
+.window-buttons span {
+  display: grid;
+  place-items: center;
+}
+
+.window-buttons [data-hovered='true'] {
+  background: #ffffff14;
+  color: var(--bright);
+}
+
+.window-buttons [data-pressed='true'] {
+  background: #ffffff0a;
+}
+
+.window-buttons [data-button='close'][data-hovered='true'] {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.window-buttons [data-button='close'][data-pressed='true'] {
+  background: #a62618;
+}
+
+.window-buttons svg {
+  width: 10px;
+  fill: none;
+  stroke: currentColor;
 }
 
 .bar-back {

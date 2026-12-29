@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { MEDIA } from '../../core/media'
 import type { TvPlayer, TvRow, TvView } from '../../core/tvView'
 import { es, signed } from '../../ui/strings'
 import { BookText } from './BookText'
@@ -7,7 +8,7 @@ import { Track } from './Track'
 import { TurnTimer } from './TurnTimer'
 import './tv.css'
 
-const url = (token: string) => `seneschal://media/${token}`
+const url = (token: string) => `${MEDIA}/${token}`
 
 /** Anything narrower than this gets taller instead, so that the turns always have room. */
 const NARROWEST = 4 / 3

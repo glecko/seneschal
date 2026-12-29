@@ -7,7 +7,7 @@ import { LinkedText } from './LinkedText'
 
 /**
  * The text as it is kept, filling the leaf. It is saved while writing.
- * The main process compares every version with the one it was written over, so a change made outside is never lost.
+ * The state compares every version with the one it was written over, so a change made outside is never lost.
  */
 export function Writer({ page, notes = false, finding, onOpen }: { page: Page; notes?: boolean; finding: boolean; onOpen: () => void }) {
   const { dispatch, edit } = useApp()

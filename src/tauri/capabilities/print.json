@@ -1,0 +1,1 @@
+{ "identifier": "print", "description": "The hidden window that draws what is printed.", "windows": ["print"], "permissions": ["allow-print-listen", "allow-print-ready"] }

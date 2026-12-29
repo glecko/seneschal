@@ -1,0 +1,1 @@
+{ "identifier": "tv", "description": "The TV can only listen.", "windows": ["tv"], "permissions": ["allow-tv-watch"] }

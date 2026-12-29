@@ -1,0 +1,1 @@
+{ "identifier": "dm", "description": "The window of the DM, which holds the state.", "windows": ["dm"], "permissions": ["allow-attend"] }

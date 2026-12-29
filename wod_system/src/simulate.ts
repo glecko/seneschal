@@ -49,13 +49,22 @@ export interface Omissions {
   unarmed: string[]
 }
 
-export interface Simulation {
-  /** Fights this many more. */
-  run(fights: number): void
-  /** Fights once more to find whom to go for first, and then how well that goes. False once both are known. */
-  seek(): boolean
-  report(): Report
-  omissions: Omissions
+/** Some fights in a row, from the first one. Whoever fights them does not need to know of the others. */
+export interface Batch {
+  first: number
+  count: number
+  focus?: Focus
+}
+
+/** How one of them ended. */
+export interface Ending {
+  winner?: 'ours' | 'theirs'
+  /** How well it went for the side of the players. */
+  worth: number
+  /** Players who fell. */
+  fallen: number
+  /** Whether nobody on the side of the players is left alive. */
+  allDead: boolean
 }
 
 const SEED = 1230
@@ -85,39 +94,45 @@ export function muster(entrants: readonly Entrant[]): { sheets: Sheet[]; threats
   return { sheets, threats }
 }
 
-export function simulation(entrants: readonly Entrant[], together: boolean): Simulation {
+/** Gets everybody ready, once, for as many fights as are asked for. The same fight always ends in the same way. */
+export function arena(entrants: readonly Entrant[], together: boolean): { play: (batch: Batch) => Ending[]; omissions: () => Omissions } {
   const { sheets, threats } = muster(entrants)
-  const tally = { fights: 0, wins: 0, undecided: 0, fallen: sheets.filter((s) => s.player).map(() => 0), allDead: 0 }
-  const play = (nth: number, focus?: Focus) => fight(sheets, threats, together, seeded(SEED + nth * 7919), focus)
+  const play = ({ first, count, focus }: Batch) => Array.from({ length: count }, (_, i): Ending => {
+    const outcome = fight(sheets, threats, together, seeded(SEED + (first + i) * 7919), focus)
+    const { winner, fighters } = outcome
+    return {
+      winner, worth: worthOf(outcome),
+      fallen: fighters.filter((f) => f.sheet.player && f.condition.out).length,
+      allDead: fighters.every((f) => !f.sheet.ours || f.sheet.summoned || isDead(f)),
+    }
+  })
+  return { play, omissions: () => omissionsOf(sheets) }
+}
+
+/**
+ * Works it all out and tells what is known each time that there is something new: first the chances, and then whom to go for.
+ * `play` gives how each fight of a batch ended, in order. It can share them out as it likes, as long as it fights them in an `arena`.
+ */
+export async function simulate(
+  entrants: readonly Entrant[], fights: number, play: (batch: Batch) => Promise<Ending[]>, onReport: (report: Report, busy: boolean) => void,
+): Promise<void> {
+  const endings = await play({ first: 0, count: fights })
+  const share = (is: (ending: Ending) => boolean) => endings.filter(is).length / Math.max(1, fights)
+  const chances = {
+    wins: share((e) => e.winner === 'ours'), undecided: share((e) => !e.winner), allDead: share((e) => e.allDead),
+    fallen: entrants.filter((e) => e.player).map((_, i) => share((e) => e.fallen > i)),
+  }
   const searches = [true, false].flatMap((ours) => {
-    const names = [...new Set(sheets.filter((s) => s.ours !== ours).map((s) => s.name))]
+    const names = [...new Set(entrants.filter((e) => e.ours !== ours).map((e) => e.name))]
     return names.length > 1 ? [searchOf(ours, names, play)] : []
   })
-
-  const run = (fights: number) => {
-    for (let i = 0; i < fights; i++) {
-      const { winner, fighters } = play(tally.fights)
-      tally.fights++
-      if (winner === 'ours') tally.wins++
-      else if (!winner) tally.undecided++
-      const fallen = fighters.filter((f) => f.sheet.player && f.condition.out).length
-      for (let n = 0; n < fallen; n++) tally.fallen[n]!++
-      if (fighters.every((f) => !f.sheet.ours || f.sheet.summoned || isDead(f))) tally.allDead++
-    }
-  }
-  const share = (n: number) => n / Math.max(1, tally.fights)
-  return {
-    run, omissions: omissionsOf(sheets),
-    seek: () => {
-      const search = searches.find((s) => !s.advice()) ?? searches.find((s) => !s.settled())
-      search?.run()
-      return searches.some((s) => !s.settled())
-    },
-    report: () => ({
-      wins: share(tally.wins), undecided: share(tally.undecided), fallen: tally.fallen.map(share), allDead: share(tally.allDead),
-      first: searches.map(({ ours, advice }) => ({ ours, advice: advice() })),
-    }),
-  }
+  let busy = searches.length > 0
+  const tell = () => onReport({ ...chances, first: searches.map(({ ours, advice }) => ({ ours, advice: advice() })) }, busy)
+  tell()
+  if (!busy) return
+  await Promise.all(searches.map((search) => search.run(tell)))
+  busy = false
+  tell()
 }
 
 /** How a fight ends for the side of the players: winning it, and then who is left standing on each side. */
@@ -130,12 +145,11 @@ function worthOf({ winner, fighters }: Outcome): number {
 }
 
 /** Tries each enemy as the first to go for, all of them equally, leaving out on the way those that are clearly worse. */
-function searchOf(ours: boolean, names: readonly string[], play: (nth: number, focus: Focus) => Outcome) {
+function searchOf(ours: boolean, names: readonly string[], play: (batch: Batch) => Promise<Ending[]>) {
   const trials = names.map((name) => ({ name, wins: 0, sum: 0, squares: 0 }))
   type Trial = (typeof trials)[number]
   let left = trials
   let fights = 0
-  let next = 0
   const settled = () => fights >= SETTLED
   const mean = (t: Trial) => t.sum / fights
   const variance = (t: Trial) => Math.max(0, t.squares / fights - mean(t) ** 2) / fights
@@ -144,23 +158,30 @@ function searchOf(ours: boolean, names: readonly string[], play: (nth: number, f
     const [best, ...rest] = [...left].sort((a, b) => mean(b) - mean(a)) as [Trial, ...Trial[]]
     return [best, ...rest.filter((t) => mean(best) - mean(t) <= Math.max(SAME, errors * Math.sqrt(variance(best) + variance(t))))]
   }
-  const run = () => {
-    const trial = left[next]!
-    const outcome = play(fights, { ours, name: trial.name })
-    const worth = ours ? worthOf(outcome) : -worthOf(outcome)
-    if (outcome.winner === 'ours') trial.wins++
-    trial.sum += worth
-    trial.squares += worth ** 2
-    next = (next + 1) % left.length
-    if (next > 0 || ++fights % ROUND > 0) return
-    left = contenders(settled() ? 2 : 3)
-  }
   /** One that is the only one left is known before how well it goes is. */
   const advice = (): Advice | undefined => {
     if (!settled() && left.length > 1) return undefined
     return { names: left.length === names.length ? [] : left.map((t) => t.name), wins: left[0]!.wins / fights }
   }
-  return { ours, run, advice, settled }
+  const run = async (onAdvice: () => void) => {
+    while (!settled()) {
+      // Nobody else can be left out once there is only one, and that one is known.
+      const known = left.length === 1
+      const count = known ? SETTLED - fights : ROUND
+      const rounds = await Promise.all(left.map(({ name }) => play({ first: fights, count, focus: { ours, name } })))
+      left.forEach((trial, i) => {
+        for (const { winner, worth } of rounds[i]!) {
+          if (winner === 'ours') trial.wins++
+          trial.sum += ours ? worth : -worth
+          trial.squares += worth ** 2
+        }
+      })
+      fights += count
+      left = contenders(settled() ? 2 : 3)
+      if (!known && advice()) onAdvice()
+    }
+  }
+  return { ours, run, advice }
 }
 
 function omissionsOf(sheets: readonly Sheet[]): Omissions {

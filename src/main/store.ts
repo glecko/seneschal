@@ -1,8 +1,3 @@
-import { createHash } from 'node:crypto'
-import {
-  closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, watch, writeFileSync, writeSync, type FSWatcher,
-} from 'node:fs'
-import { basename, dirname, join, resolve, sep } from 'node:path'
 import {
   STATE, assignPaths, isCampaignFile, isMediaFile, isOwnFile, readCampaign, readDoc, reconcile, renderFile, sameDoc, withSummons, writeCampaign,
   type Doc, type Paths, type Problem, type Read,
@@ -11,55 +6,13 @@ import { History, type SavedHistory } from '../core/history'
 import type { AppState, Id } from '../core/model'
 import type { Action, RollD10 } from '../core/reducer'
 import { slug, unique } from '../core/text'
+import { addFile, basename, call, exists, join, listFiles, listFolders, makeFolder, readIfThere, readJson, readTexts, sha256, watchFolder, writeAtomically } from './shell'
 
 /** Changes are on disk this soon after they are made. */
 const SAVE_AFTER = 300
 /** A pull writes many files; this waits for it to be quiet. */
 const READ_AFTER = 300
 const RETRY_AFTER = 2000
-
-const pause = new Int32Array(new SharedArrayBuffer(4))
-
-/** Either the old contents or the new ones, never half a file. */
-export function writeAtomically(file: string, text: string): void {
-  mkdirSync(dirname(file), { recursive: true })
-  const temporary = join(dirname(file), `.${basename(file)}.${process.pid}.tmp`)
-  const handle = openSync(temporary, 'w')
-  try {
-    writeSync(handle, text)
-    fsyncSync(handle)
-  } finally {
-    closeSync(handle)
-  }
-  for (let tries = 1; ; tries++) {
-    try {
-      return renameSync(temporary, file)
-    } catch (error) {
-      // An antivirus or an editor may be holding the file for an instant.
-      if (tries === 5) {
-        rmSync(temporary, { force: true })
-        throw error
-      }
-      Atomics.wait(pause, 0, 0, 20 * tries)
-    }
-  }
-}
-
-const readIfThere = (file: string): string | undefined => {
-  try {
-    return readFileSync(file, 'utf8')
-  } catch {
-    return undefined
-  }
-}
-
-const readJson = (file: string): unknown => {
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'))
-  } catch {
-    return undefined
-  }
-}
 
 interface Scan {
   texts: Map<string, string>
@@ -84,9 +37,9 @@ export class Store {
   #saved = new Map<string, Doc>()
   #stamps = new Map<string, { stamp: string; text: string }>()
   #missing = new Set<string>()
-  #watcher: FSWatcher | null = null
-  #saveTimer: NodeJS.Timeout | null = null
-  #readTimer: NodeJS.Timeout | null = null
+  #unwatch: (() => void) | null = null
+  #saveTimer: number | null = null
+  #readTimer: number | null = null
   /** When the clock of the turns was at zero. */
   #zero = Date.now()
 
@@ -99,7 +52,7 @@ export class Store {
     /** Takes a file out of the campaign in a way that can be recovered by hand. */
     private readonly discard: (file: string) => void,
   ) {
-    this.#removeLeftovers(folder)
+    call('tidy', { path: folder })
     const { texts, media } = this.#scan()
     this.#texts = texts
     this.#media = media
@@ -115,10 +68,7 @@ export class Store {
     for (const [path, mine] of Object.entries(conflicts ?? {})) if (texts.get(path) !== mine) this.conflicts.set(path, mine)
 
     try {
-      this.#watcher = watch(folder, { recursive: true }, (_event, name) => {
-        if (!name || !/^\.git([\\/]|$)/.test(name)) this.#readSoon()
-      })
-      this.#watcher.on('error', () => this.#watcher?.close())
+      this.#unwatch = watchFolder(folder, () => this.#readSoon())
     } catch {
       // Some network folders cannot be watched. They are still read whenever the window is focused.
     }
@@ -154,17 +104,14 @@ export class Store {
   }
 
   mediaFile(file: string): string | undefined {
-    const root = join(this.folder, 'media')
-    const full = resolve(root, file)
-    return full.startsWith(root + sep) ? full : undefined
+    return isMediaFile(`media/${file}`) && !file.split(/[\\/]/).includes('..') ? join(this.folder, 'media', file) : undefined
   }
 
   /** Adds an image, a video or a song to the campaign and returns its id. */
-  addMedia(kind: 'images' | 'videos' | 'music', name: string, extension: string, bytes: Uint8Array): Id | undefined {
+  addMedia(kind: 'images' | 'videos' | 'music', name: string, extension: string, bytes: Uint8Array<ArrayBuffer>): Id | undefined {
     const folder = join(this.folder, 'media', kind)
-    const file = `${unique(slug(name), (n) => existsSync(join(folder, `${n}.${extension}`)))}.${extension}`
-    mkdirSync(folder, { recursive: true })
-    writeFileSync(join(folder, file), bytes)
+    const file = `${unique(slug(name), (n) => exists(join(folder, `${n}.${extension}`)))}.${extension}`
+    addFile(join(folder, file), bytes)
     this.refresh()
     return Object.values(this.state.campaign.media).find((m) => m.file === `${kind}/${file}`)?.id
   }
@@ -211,7 +158,8 @@ export class Store {
   }
 
   close(): void {
-    this.#watcher?.close()
+    this.#unwatch?.()
+    this.#unwatch = null
     this.save()
     if (this.#saveTimer) clearTimeout(this.#saveTimer)
     if (this.#readTimer) clearTimeout(this.#readTimer)
@@ -221,7 +169,7 @@ export class Store {
   // --- Saving -------------------------------------------------------------------------------------
 
   #saveSoon(after = SAVE_AFTER): void {
-    this.#saveTimer ??= setTimeout(() => {
+    this.#saveTimer ??= self.setTimeout(() => {
       this.#saveTimer = null
       this.save()
     }, after)
@@ -246,7 +194,9 @@ export class Store {
     const pending = this.#pending().filter(([path]) => !locked.has(path))
     // Somebody wrote in one of these files and nobody has told us yet.
     const deleted = this.#deleted()
-    if ([...pending.map(([path]) => path), ...deleted].some((path) => readIfThere(join(this.folder, path)) !== this.#texts.get(path))) return this.refresh()
+    const touched = [...pending.map(([path]) => path), ...deleted]
+    const onDisk = readTexts(touched.map((path) => join(this.folder, path)))
+    if (touched.some((path, i) => (onDisk[i] ?? undefined) !== this.#texts.get(path))) return this.refresh()
     const failedBefore = this.saveFailed
     this.saveFailed = false
     for (const [path, doc] of pending) {
@@ -271,9 +221,7 @@ export class Store {
   }
 
   #hash(): string {
-    const hash = createHash('sha256')
-    for (const path of [...this.#texts.keys()].sort()) hash.update(`${path}\0${this.#texts.get(path)}\0`)
-    return hash.digest('hex')
+    return sha256([...this.#texts.keys()].sort().map((path) => `${path}\0${this.#texts.get(path)}\0`).join(''))
   }
 
   #keepPrivately(name: string, data: unknown): void {
@@ -298,49 +246,30 @@ export class Store {
 
   #readSoon(after = READ_AFTER): void {
     if (this.#readTimer) clearTimeout(this.#readTimer)
-    this.#readTimer = setTimeout(() => {
+    this.#readTimer = self.setTimeout(() => {
       this.#readTimer = null
       this.refresh()
     }, after)
   }
 
   #scan(): Scan {
-    const texts = new Map<string, string>()
-    const media: string[] = []
-    const walk = (folder: string) => {
-      for (const entry of readdirSync(join(this.folder, folder), { withFileTypes: true })) {
-        if (entry.name.startsWith('.')) continue
-        const path = folder + entry.name
-        if (entry.isDirectory()) walk(`${path}/`)
-        else if (isMediaFile(path)) media.push(path)
-        else if (isCampaignFile(path)) {
-          const text = this.#textOf(path)
-          if (text !== undefined) texts.set(path, text)
-        }
-      }
-    }
+    let files: [string, string][]
     try {
-      walk('')
+      files = listFiles(this.folder)
     } catch {
       // The folder itself is gone, or a part of it is being replaced: what is known stays.
       return { texts: new Map(this.#texts), media: this.#media }
     }
-    return { texts, media: media.sort() }
-  }
-
-  #textOf(path: string): string | undefined {
-    const file = join(this.folder, path)
-    try {
-      const { mtimeMs, size } = statSync(file)
-      const stamp = `${mtimeMs}-${size}`
-      const known = this.#stamps.get(path)
-      if (known?.stamp === stamp) return known.text
-      const text = readFileSync(file, 'utf8')
-      this.#stamps.set(path, { stamp, text })
-      return text
-    } catch {
-      return undefined
-    }
+    const media = files.map(([path]) => path).filter(isMediaFile).sort()
+    const campaign = files.filter(([path]) => !isMediaFile(path) && isCampaignFile(path))
+    const changed = campaign.filter(([path, stamp]) => this.#stamps.get(path)?.stamp !== stamp)
+    const read = readTexts(changed.map(([path]) => join(this.folder, path)))
+    changed.forEach(([path, stamp], i) => {
+      const text = read[i] ?? undefined
+      if (text === undefined) this.#stamps.delete(path)
+      else this.#stamps.set(path, { stamp, text })
+    })
+    return { texts: new Map(campaign.flatMap(([path]) => (this.#stamps.has(path) ? [[path, this.#stamps.get(path)!.text]] : []))), media }
   }
 
   /** Reads the texts. Whatever cannot be read now keeps the last version that could, so that a session goes on. */
@@ -409,14 +338,6 @@ export class Store {
     this.problems = problems
     return read
   }
-
-  /** Unfinished writes of a run that ended badly. */
-  #removeLeftovers(folder: string): void {
-    for (const entry of readdirSync(folder, { withFileTypes: true })) {
-      if (entry.isDirectory() && !entry.name.startsWith('.')) this.#removeLeftovers(join(folder, entry.name))
-      else if (entry.isFile() && /^\..+\.(md|ya?ml|json)\.\d+\.tmp$/.test(entry.name)) rmSync(join(folder, entry.name), { force: true })
-    }
-  }
 }
 
 // --- Campaign folders -----------------------------------------------------------------------------
@@ -434,26 +355,25 @@ export interface CampaignFolder {
 
 /** The campaigns inside a folder: those with a campaign.yaml. */
 export function listCampaigns(root: string): CampaignFolder[] {
-  if (!existsSync(root)) return []
-  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
-    const folder = join(root, entry.name)
-    const text = entry.isDirectory() ? readIfThere(join(folder, 'campaign.yaml')) : undefined
+  return listFolders(root).flatMap((name) => {
+    const folder = join(root, name)
+    const text = readIfThere(join(folder, 'campaign.yaml'))
     if (text === undefined) return []
     try {
-      return [{ folder, name: String(readDoc('campaign.yaml', text).data['name'] ?? entry.name) }]
+      return [{ folder, name: String(readDoc('campaign.yaml', text).data['name'] ?? name) }]
     } catch {
-      return [{ folder, name: entry.name }]
+      return [{ folder, name }]
     }
   })
 }
 
 /** Writes a campaign in a new folder inside `root`, and returns it. */
 export function createCampaign(root: string, state: AppState): string {
-  const folder = join(root, unique(slug(state.campaign.name), (name) => existsSync(join(root, name))))
+  const folder = join(root, unique(slug(state.campaign.name), (name) => exists(join(root, name))))
   const paths = assignPaths(state, new Map())
   for (const [path, doc] of writeCampaign(state, paths)) writeAtomically(join(folder, path), renderFile(path, undefined, undefined, doc))
-  for (const part of ['images', 'music']) mkdirSync(join(folder, 'media', part), { recursive: true })
+  for (const part of ['images', 'music']) makeFolder(join(folder, 'media', part))
   const attributes = join(root, '.gitattributes')
-  if (!existsSync(attributes)) writeAtomically(attributes, GIT_ATTRIBUTES)
+  if (!exists(attributes)) writeAtomically(attributes, GIT_ATTRIBUTES)
   return folder
 }

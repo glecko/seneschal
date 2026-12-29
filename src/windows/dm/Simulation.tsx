@@ -3,63 +3,35 @@ import { fightStats, playerStats } from '../../core/creatures'
 import type { Fight } from '../../core/model'
 import { formsOf, startingForm } from '../../../wod_system/src/creatures'
 import { fighterSheet, type Entrant } from '../../../wod_system/src/fighter'
-import { simulation, type Report, type Simulation } from '../../../wod_system/src/simulate'
+import type { Omissions, Report } from '../../../wod_system/src/simulate'
 import { es } from '../../ui/strings'
 import { useApp } from './app'
+import { simulateApart } from './arena'
 import { Segments } from './Fields'
 
 /** Enough for the chances to be right to within some three points. */
 const FIGHTS = 1000
-/** Milliseconds of work before letting the window breathe. */
-const BATCH = 10
 /** How many players falling are told apart. */
 const MOST_FALLEN = 3
 /** Up to this chance, what is not always shown is left out. */
 const UNLIKELY = 0.01
 
 interface Found {
-  sim: Simulation
   report: Report
+  omissions: Omissions
   /** Of what was asked before, until there is something new. */
   old: boolean
   busy: boolean
 }
 
-/** Fights it out a little at a time. Until there is something new to show, what was found before stays. */
+/** Fights it out apart from the window. Until there is something new to show, what was found before stays. */
 function useSimulation(entrants: Entrant[], together: boolean): Found | undefined {
   // The state and the rules arrive anew with every change in the app. Only one that shows on the sheets starts it again.
   const asked = JSON.stringify(entrants.map(fighterSheet))
   const [found, setFound] = useState<Found>()
   useEffect(() => {
-    const sim = simulation(entrants, together)
-    // Unlike a timer, which would wait for some milliseconds every time.
-    const { port1, port2 } = new MessageChannel()
-    let done = 0
-    /** Sides whose advice has been shown, once the chances have. */
-    let shown = -1
-    const step = () => {
-      const until = performance.now() + BATCH
-      let busy = true
-      do {
-        if (done < FIGHTS) {
-          sim.run(1)
-          done++
-        } else busy = sim.seek()
-      } while (busy && performance.now() < until)
-      if (done === FIGHTS) {
-        const report = sim.report()
-        const advised = report.first.filter((f) => f.advice).length
-        if (!busy || advised > shown) {
-          shown = advised
-          setFound({ sim, report, old: false, busy })
-        }
-      }
-      if (busy) port2.postMessage(null)
-    }
     setFound((before) => before && { ...before, old: true, busy: true })
-    port1.onmessage = step
-    port2.postMessage(null)
-    return () => port1.close()
+    return simulateApart(entrants, together, FIGHTS, (report, omissions, busy) => setFound({ report, omissions, old: false, busy }))
   }, [asked, together])
   return found
 }
@@ -98,7 +70,7 @@ export function FightSimulation({ fight }: { fight: Fight }) {
   const allies = entrants.some((e) => e.ours && !e.player)
   const able = entrants.some((e) => !e.ours)
   const undecided = (found?.report.undecided ?? 0) > UNLIKELY
-  const { uncounted = [], missing = [], unknown = [], unarmed = [] } = found?.sim.omissions ?? {}
+  const { uncounted = [], missing = [], unknown = [], unarmed = [] } = found?.omissions ?? {}
   return (
     <section className="simulation" aria-label={es.simulation.title} aria-busy={!found || found.busy}>
       <div className="simulation-options">
