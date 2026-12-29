@@ -203,7 +203,7 @@ export function ExportCard() {
     setDone(undefined)
     const ids = chosen.map((p) => p.id)
     try {
-      const result = await window.auspex.print(es.print.folder(source ? nameOf(source.page) : campaign.name), ids)
+      const result = await window.seneschal.print(es.print.folder(source ? nameOf(source.page) : campaign.name), ids)
       if (result) setDone({ result, pages: ids })
     } catch (error) {
       console.error(error)
@@ -254,7 +254,7 @@ export function ExportCard() {
         <section className="print-done" ref={result}>
           <p>{es.print.done(done.result.files, done.result.folder)}</p>
           {done.result.troubles.map(({ title, kind }) => <p key={`${title}-${kind}`} className="print-trouble">{es.print.trouble[kind](title)}</p>)}
-          <button className="quiet" onClick={() => void window.auspex.openPrints()}>{es.print.openFolder}</button>
+          <button className="quiet" onClick={() => void window.seneschal.openPrints()}>{es.print.openFolder}</button>
           {done.pages.some((id) => !campaign.pages[id]?.print?.printed) && (
             <button className="quiet" onClick={() => dispatch({ type: 'print/done', pages: done.pages, printed: true })}>
               <Icon name="check" />

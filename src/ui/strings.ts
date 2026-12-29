@@ -44,7 +44,7 @@ const duration = (seconds: number) => {
 const AMOUNT = new Intl.NumberFormat('es', { maximumFractionDigits: 1 })
 
 export const es = {
-  app: 'Auspex',
+  app: 'Seneschal',
   duration,
 
   back: 'Atrás',
@@ -168,7 +168,7 @@ export const es = {
     notALink: 'Eso no es una dirección web',
     notYoutube: 'No es de YouTube: se abre en el navegador.',
     start: 'Empieza en',
-    refused: (file: string) => `${file} no es una imagen, un vídeo MP4 ni una canción que Auspex pueda usar`,
+    refused: (file: string) => `${file} no es una imagen, un vídeo MP4 ni una canción que Seneschal pueda usar`,
     tags: 'Etiquetas',
     addTag: 'Etiqueta',
     someTags: (tags: string[]) => `Solo en algunas: ${tags.join(', ')}`,
@@ -210,7 +210,7 @@ export const es = {
   },
 
   welcome: {
-    title: 'Auspex',
+    title: 'Seneschal',
     none: 'En esta carpeta todavía no hay ninguna campaña.',
     create: 'Campaña nueva',
     name: 'Nombre de la campaña',
@@ -220,7 +220,7 @@ export const es = {
 
   files: {
     failed: 'No se puede guardar',
-    failedHint: 'Auspex lo sigue intentando. Comprueba el disco y si otro programa tiene abiertos los archivos.',
+    failedHint: 'Seneschal lo sigue intentando. Comprueba el disco y si otro programa tiene abiertos los archivos.',
     pending: (n: number) => plural(n, 'archivo por revisar', 'archivos por revisar'),
     title: 'Archivos por revisar',
     both: 'Ha cambiado en el disco mientras tú también lo cambiabas. Elige una versión.',
@@ -228,9 +228,9 @@ export const es = {
     disk: 'La del disco',
     keepMine: 'Quedarme con la mía',
     keepDisk: 'Quedarme con la del disco',
-    markers: 'Tiene marcas de conflicto de Git. Arréglalo en tu editor; mientras tanto, Auspex no lo toca.',
-    duplicate: (other: string) => `Tiene el mismo id que ${other}. Cambia uno de los dos; mientras tanto, Auspex no lo toca.`,
-    unreadable: 'No se entiende. Arréglalo en tu editor; mientras tanto, Auspex no lo toca.',
+    markers: 'Tiene marcas de conflicto de Git. Arréglalo en tu editor; mientras tanto, Seneschal no lo toca.',
+    duplicate: (other: string) => `Tiene el mismo id que ${other}. Cambia uno de los dos; mientras tanto, Seneschal no lo toca.`,
+    unreadable: 'No se entiende. Arréglalo en tu editor; mientras tanto, Seneschal no lo toca.',
     line: (n: number) => `Línea ${n}.`,
     field: (name: string) => `Campo «${name}».`,
   },

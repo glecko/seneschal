@@ -20,4 +20,4 @@ const api: DmApi = {
   openPrints: () => ipcRenderer.invoke('dm:openPrints'),
 }
 
-contextBridge.exposeInMainWorld('auspex', api)
+contextBridge.exposeInMainWorld('seneschal', api)

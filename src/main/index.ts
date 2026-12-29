@@ -26,13 +26,13 @@ const RULES = join(app.getAppPath(), RULES_PATH)
 const ICON = join(app.getAppPath(), 'resources/icon.ico')
 
 /** Otherwise Windows groups the windows under Electron, with its icon. */
-app.setAppUserModelId('auspex')
+app.setAppUserModelId('seneschal')
 
 /** Two copies of the app would fight over the same files. */
 if (!app.requestSingleInstanceLock()) app.exit()
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'auspex', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+  { scheme: 'seneschal', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ])
 
 let store: Store | null = null
@@ -248,7 +248,7 @@ function openDm(): void {
     ...windowDefaults('dm.cjs'),
     width: 1366, height: 768, minWidth: 900, minHeight: 540,
     useContentSize: true,
-    title: 'Auspex',
+    title: 'Seneschal',
     backgroundColor: '#141b18',
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#101614', symbolColor: '#8d968a', height: 47 },
@@ -296,7 +296,7 @@ function openTv(): void {
     ...(display ? display.bounds : { width: 960, height: 540 }),
     useContentSize: true,
     frame: !display,
-    title: 'Auspex',
+    title: 'Seneschal',
   })
   tv.removeMenu()
   tv.once('ready-to-show', () => {
@@ -433,7 +433,7 @@ onDm('dm:print', async (title: string, ids: Id[]) => {
   printing = new BrowserWindow(windowDefaults('print.cjs'))
   printing.webContents.setBackgroundThrottling(false)
   try {
-    const result = await exportPrints(printing, load(printing, 'print'), parent, title, items, (id) => media[id]?.file && `auspex://media/${token(id)}?print`)
+    const result = await exportPrints(printing, load(printing, 'print'), parent, title, items, (id) => media[id]?.file && `seneschal://media/${token(id)}?print`)
     lastPrints = result.folder
     return result
   } finally {
@@ -448,8 +448,8 @@ ipcMain.handle('tv:get', tvView)
 void app.whenReady().then(() => {
   // YouTube only plays for whoever says who they are, and a page that is a file says nothing.
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls: [`${YOUTUBE}/*`] }, ({ requestHeaders }, send) =>
-    send({ requestHeaders: { ...requestHeaders, Referer: requestHeaders['Referer'] ?? 'https://auspex.desktop/' } }))
-  protocol.handle('auspex', async (request) => {
+    send({ requestHeaders: { ...requestHeaders, Referer: requestHeaders['Referer'] ?? 'https://seneschal.desktop/' } }))
+  protocol.handle('seneschal', async (request) => {
     const url = new URL(request.url)
     const id = mediaByToken.get(url.pathname.slice(1))
     const file = id === undefined || !store ? undefined : mediaPath(store, id)

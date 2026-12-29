@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import icon from '../../../resources/icon.webp'
 import type { ClosedSnapshot } from '../../preload/api'
 import { es } from '../../ui/strings'
 
@@ -8,12 +9,12 @@ export function Welcome({ campaigns }: ClosedSnapshot) {
   return (
     <div className="welcome">
       <div className="welcome-body">
-        <h1>{es.welcome.title}</h1>
+        <h1><img src={icon} alt="" />{es.welcome.title}</h1>
         {campaigns.length > 0 ? (
           <ul>
             {campaigns.map(({ folder, name: title }, i) => (
               <li key={folder}>
-                <button autoFocus={i === 0} onClick={() => void window.auspex.open(folder)}>
+                <button autoFocus={i === 0} onClick={() => void window.seneschal.open(folder)}>
                   <b>{title}</b>
                   <small>{folder.split(/[\\/]/).at(-1)}</small>
                 </button>
@@ -26,7 +27,7 @@ export function Welcome({ campaigns }: ClosedSnapshot) {
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            if (name.trim()) void window.auspex.create(name.trim())
+            if (name.trim()) void window.seneschal.create(name.trim())
           }}
         >
           <label htmlFor="campaign-name">{es.welcome.create}</label>

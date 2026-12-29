@@ -28,7 +28,7 @@ export function TextIndex() {
   }
   const copy = async (id: Id) => {
     try {
-      const { incomplete } = await window.auspex.copyText(id)
+      const { incomplete } = await window.seneschal.copyText(id)
       say(incomplete ? es.reading.copiedWithoutImages : es.reading.copiedHtml)
     } catch (error) {
       console.error(error)

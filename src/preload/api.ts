@@ -94,8 +94,8 @@ export interface TvApi {
 
 declare global {
   interface Window {
-    auspex: DmApi
-    auspexTv: TvApi
-    auspexPrint: PrintApi
+    seneschal: DmApi
+    seneschalTv: TvApi
+    seneschalPrint: PrintApi
   }
 }

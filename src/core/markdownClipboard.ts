@@ -92,7 +92,7 @@ function renderBlock(block: Block, prose: Prose): ClipboardContent {
   }
 }
 
-/** Portable rich text, with image data in place of Auspex links and no captions. */
+/** Portable rich text, with image data in place of Seneschal links and no captions. */
 export function markdownClipboard(body: string, imageSource: ImageSource): ClipboardContent {
   const prose = (source: string) => renderInline(parseInline(source, undefined, { links: true }), imageSource)
   const blocks = splitBlocks(body).map((block) => renderBlock(block, prose))

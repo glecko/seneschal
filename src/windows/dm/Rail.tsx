@@ -98,7 +98,7 @@ function Stage() {
               </button>
             )
           ) : (
-            <button className="quiet connect" onClick={() => void window.auspex.toggleTv()}>
+            <button className="quiet connect" onClick={() => void window.seneschal.toggleTv()}>
               {es.tv.connect}
             </button>
           )}
@@ -171,7 +171,7 @@ function Settings({ onHelp }: { onHelp: () => void }) {
             {es.settings.always}
           </label>
           {snapshot.tvConnected && (
-            <button className="quiet" onClick={() => void window.auspex.toggleTv()}>
+            <button className="quiet" onClick={() => void window.seneschal.toggleTv()}>
               {es.tv.disconnect}
             </button>
           )}
@@ -200,7 +200,7 @@ function Settings({ onHelp }: { onHelp: () => void }) {
           <p className="apart settings-campaign">
             <b>{state.campaign.name}</b>
             <small>{snapshot.folder}</small>
-            <button className="quiet" onClick={() => void window.auspex.close()}>
+            <button className="quiet" onClick={() => void window.seneschal.close()}>
               {es.settings.campaign}
             </button>
           </p>

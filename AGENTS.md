@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Auspex is a Windows desktop app to prepare and run Vampire: Dark Ages campaigns.
+Seneschal is a Windows desktop app to prepare and run Vampire: Dark Ages campaigns.
 
 ## Never
 

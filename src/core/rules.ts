@@ -1,7 +1,7 @@
 import { fromRules, powerReferences, setRules, type Rules } from '../../wod_system/src/rules'
 import { fold } from './text'
 
-/** Everything Auspex loads alongside the shared mechanics. */
+/** Everything Seneschal loads alongside the shared mechanics. */
 export interface AppRules {
   system: Rules
   spellings: [string, string][]

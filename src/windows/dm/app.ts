@@ -129,8 +129,8 @@ export const useApp = (): App => useContext(Context)!
 export function useSnapshot(): DmSnapshot | null {
   const [snapshot, setSnapshot] = useState<DmSnapshot | null>(null)
   useEffect(() => {
-    window.auspex.onSnapshot(setSnapshot)
-    void window.auspex.get().then(setSnapshot)
+    window.seneschal.onSnapshot(setSnapshot)
+    void window.seneschal.get().then(setSnapshot)
   }, [])
   return snapshot
 }
@@ -251,7 +251,7 @@ export function useCreateApp(snapshot: OpenSnapshot): App {
       const actor = getActor(state, action.target)
       if (actor && exceedsAggravatedLimit(actor.vitals, actor.kind, live.calendar.today, action.count ?? 1)) say(es.vitals.secondAggravated)
     }
-    void window.auspex.dispatch(action).then((result) => {
+    void window.seneschal.dispatch(action).then((result) => {
       if (!result) return
       const id = nextMiniNotice.current++
       setMiniNotices((old) => [...old, { id, text: es.vitals.miniAward(result.name, result.miniAward) }])
@@ -270,12 +270,12 @@ export function useCreateApp(snapshot: OpenSnapshot): App {
   const pageTitle = (visit: Visit | undefined) => visit && campaign.pages[visit.page]?.title
   return {
     state, snapshot, findNames, dispatch,
-    mediaUrl: (id) => `auspex://media/${media[id] ?? ''}`,
-    thumbUrl: (id) => `auspex://media/${media[id] ?? ''}?small`,
+    mediaUrl: (id) => `seneschal://media/${media[id] ?? ''}`,
+    thumbUrl: (id) => `seneschal://media/${media[id] ?? ''}?small`,
     play: (song, image) => {
       const url = campaign.media[song]?.url
       const outside = url !== undefined && !youtubeOf(url)
-      if (outside) void window.auspex.openLink(url)
+      if (outside) void window.seneschal.openLink(url)
       if (image) dispatch(outside ? { type: 'tv/show', image } : { type: 'scene', image, song })
       else if (!outside) dispatch({ type: 'music/play', song })
     },
@@ -284,8 +284,8 @@ export function useCreateApp(snapshot: OpenSnapshot): App {
       setVolume(next)
       localStorage.setItem('volume', String(next))
     },
-    undo: () => void window.auspex.undo().then((done) => say(done ? es.undone : es.nothingToUndo)),
-    redo: () => void window.auspex.redo().then((done) => done && say(es.redone)),
+    undo: () => void window.seneschal.undo().then((done) => say(done ? es.undone : es.nothingToUndo)),
+    redo: () => void window.seneschal.redo().then((done) => done && say(es.redone)),
     mode,
     setMode: (next) => show(place.screens[next], next, null),
     screen, go,
@@ -359,7 +359,7 @@ export function useCreateApp(snapshot: OpenSnapshot): App {
           return { id: known.id, title: Promise.resolve(known.title) }
         }
         const id = newId(campaign, `song ${youtubeOf(url)?.video ?? new URL(url).hostname}`)
-        const title = window.auspex.videoTitle(url).catch(() => null).then((found) => {
+        const title = window.seneschal.videoTitle(url).catch(() => null).then((found) => {
           dispatch({ type: 'media/create', id, title: found ?? url, url, tags: tag ? [tag] : [] })
           return found ?? url
         })

@@ -6,4 +6,4 @@ const api: PrintApi = {
   ready: (result) => ipcRenderer.send('print:ready', result),
 }
 
-contextBridge.exposeInMainWorld('auspexPrint', api)
+contextBridge.exposeInMainWorld('seneschalPrint', api)

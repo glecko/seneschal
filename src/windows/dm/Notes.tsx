@@ -8,7 +8,7 @@ let wanted = false
 /** Puts the caret at the end of the notes, now or as soon as they are shown. */
 export function focusNotes(): void {
   wanted = true
-  document.dispatchEvent(new Event('auspex:notes'))
+  document.dispatchEvent(new Event('seneschal:notes'))
 }
 
 /** What happens at the table, written as it happens, under whatever the scene shows. */
@@ -27,8 +27,8 @@ export function SessionNotes() {
       el.closest('.linked-text')!.scrollTop = el.scrollHeight
     }
     focus()
-    document.addEventListener('auspex:notes', focus)
-    return () => document.removeEventListener('auspex:notes', focus)
+    document.addEventListener('seneschal:notes', focus)
+    return () => document.removeEventListener('seneschal:notes', focus)
   }, [])
 
   if (page?.kind !== 'session') return null

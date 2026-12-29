@@ -12,7 +12,7 @@ const PATIENCE = 60_000
 const MM_PER_INCH = 25.4
 
 /** A name that Windows accepts. */
-const fileName = (title: string): string => title.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim().slice(0, 100) || 'Auspex'
+const fileName = (title: string): string => title.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim().slice(0, 100) || 'Seneschal'
 
 type Draft = PrintRequest extends infer R ? (R extends unknown ? Omit<R, 'id'> : never) : never
 

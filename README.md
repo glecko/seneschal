@@ -1,6 +1,6 @@
-# Auspex
+# Seneschal
 
-<img src="resources/icon.svg" width="128" alt="Auspex icon: a sword through an eye whose iris is a rose window">
+<img src="resources/icon.webp" width="128" alt="Seneschal icon: a leather grimoire with a key on its cover, before gothic tracery">
 
 A vibe-coded DMing tool to prepare and run Vampire: Dark Ages campaigns. Built with Electron.
 

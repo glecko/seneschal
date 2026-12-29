@@ -41,7 +41,7 @@ export function Rich({ source, handlers }: { source: string; handlers: TextHandl
           )
         case 'web':
           return (
-            <a key={i} className="to-web" role="link" tabIndex={0} title={node.url} onClick={() => void window.auspex.openLink(node.url)}>
+            <a key={i} className="to-web" role="link" tabIndex={0} title={node.url} onClick={() => void window.seneschal.openLink(node.url)}>
               {node.label}
             </a>
           )

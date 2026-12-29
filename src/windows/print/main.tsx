@@ -63,10 +63,10 @@ async function settled(): Promise<void> {
 
 function Print() {
   const [shown, setShown] = useState<Shown>()
-  useEffect(() => window.auspexPrint.onJob((request) => void prepare(request).then(setShown)), [])
+  useEffect(() => window.seneschalPrint.onJob((request) => void prepare(request).then(setShown)), [])
   useEffect(() => {
     if (!shown) return
-    void settled().then(() => window.auspexPrint.ready({
+    void settled().then(() => window.seneschalPrint.ready({
       pages: document.querySelectorAll('#pages > *').length,
       overflow: document.querySelector('[data-overflow=true]') !== null,
       missing: [...document.images].some((image) => image.naturalWidth === 0),

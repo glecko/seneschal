@@ -8,7 +8,7 @@ let wanted = false
 /** Opens the search of the text, now or as soon as the text is shown. */
 export function openFind(): void {
   wanted = true
-  document.dispatchEvent(new Event('auspex:find'))
+  document.dispatchEvent(new Event('seneschal:find'))
 }
 
 /** Whether the search is open. Asking for it again goes back to what was written in it. */
@@ -22,8 +22,8 @@ export function useFind(): { finding: boolean; close: () => void } {
       document.querySelector<HTMLInputElement>('.find input')?.select()
     }
     open()
-    document.addEventListener('auspex:find', open)
-    return () => document.removeEventListener('auspex:find', open)
+    document.addEventListener('seneschal:find', open)
+    return () => document.removeEventListener('seneschal:find', open)
   }, [])
   return { finding, close: () => setFinding(false) }
 }

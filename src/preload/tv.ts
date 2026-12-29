@@ -6,4 +6,4 @@ const api: TvApi = {
   onView: (listener) => void ipcRenderer.on('tv:view', (_event, view) => listener(view)),
 }
 
-contextBridge.exposeInMainWorld('auspexTv', api)
+contextBridge.exposeInMainWorld('seneschalTv', api)

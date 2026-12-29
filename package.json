@@ -1,6 +1,6 @@
 {
-  "name": "auspex",
-  "productName": "Auspex",
+  "name": "seneschal",
+  "productName": "Seneschal",
   "version": "0.1.0",
   "private": true,
   "description": "Prepare and run Vampire: Dark Ages campaigns.",

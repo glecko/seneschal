@@ -5108,8 +5108,15 @@ button.files-notice:hover {
 }
 
 .welcome h1 {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
   font-size: 4.2rem;
   line-height: 1;
+}
+
+.welcome h1 img {
+  height: 7rem;
 }
 
 .welcome li button {

@@ -8,8 +8,8 @@ import { TvStage } from '../shared/TvStage'
 function Tv() {
   const [view, setView] = useState<TvView>({ mode: 'black' })
   useEffect(() => {
-    window.auspexTv.onView(setView)
-    void window.auspexTv.get().then(setView)
+    window.seneschalTv.onView(setView)
+    void window.seneschalTv.get().then(setView)
   }, [])
   return (
     <div style={{ width: '100vw', height: '100vh', cursor: 'none' }}>

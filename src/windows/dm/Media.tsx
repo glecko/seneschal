@@ -182,7 +182,7 @@ export function SongCard({ id }: { id: Id }) {
         <SongButton id={id} label={music.song === id && music.playing ? es.music.pause : es.music.play} />
       </div>
       {song.url && (
-        <p><a className="to-web" role="link" tabIndex={0} onClick={() => void window.auspex.openLink(song.url!)}>{song.url}</a></p>
+        <p><a className="to-web" role="link" tabIndex={0} onClick={() => void window.seneschal.openLink(song.url!)}>{song.url}</a></p>
       )}
       {song.url && !youtubeOf(song.url) && <p className="hint">{es.edit.notYoutube}</p>}
       <div className="fields">

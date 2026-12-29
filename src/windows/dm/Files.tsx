@@ -65,8 +65,8 @@ export function FilesReview({ onClose }: { onClose: () => void }) {
             <b>{conflict.path}</b> {es.files.both}
           </p>
           <div className="files-both">
-            <Version title={es.files.mine} action={es.files.keepMine} text={conflict.mine} other={conflict.disk} onKeep={() => void window.auspex.resolve(conflict.path, true)} />
-            <Version title={es.files.disk} action={es.files.keepDisk} text={conflict.disk} other={conflict.mine} onKeep={() => void window.auspex.resolve(conflict.path, false)} />
+            <Version title={es.files.mine} action={es.files.keepMine} text={conflict.mine} other={conflict.disk} onKeep={() => void window.seneschal.resolve(conflict.path, true)} />
+            <Version title={es.files.disk} action={es.files.keepDisk} text={conflict.disk} other={conflict.mine} onKeep={() => void window.seneschal.resolve(conflict.path, false)} />
           </div>
         </>
       ) : (

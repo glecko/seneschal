@@ -7,7 +7,7 @@ import { Track } from './Track'
 import { TurnTimer } from './TurnTimer'
 import './tv.css'
 
-const url = (token: string) => `auspex://media/${token}`
+const url = (token: string) => `seneschal://media/${token}`
 
 /** Anything narrower than this gets taller instead, so that the turns always have room. */
 const NARROWEST = 4 / 3

@@ -277,7 +277,7 @@ export function useAddMedia() {
   return async (files: Iterable<File>, name?: string): Promise<Id[]> => {
     const added: Id[] = []
     for (const file of files) {
-      const id = await window.auspex.addMedia(name ?? file.name.replace(/\.[^.]+$/, ''), await file.arrayBuffer()).catch(() => null)
+      const id = await window.seneschal.addMedia(name ?? file.name.replace(/\.[^.]+$/, ''), await file.arrayBuffer()).catch(() => null)
       if (id) added.push(id)
       else say(es.edit.refused(file.name))
     }
