@@ -14,12 +14,12 @@ El secuestro ha ocurrido en Praga, en el castillo de Křivoklát, refugio de Bel
 
 Roland (Tremere) tiene una breve conexión mental con Girdenis. Lo vive como un sueño donde ve a Bela a través de sus ojos. Todo es muy enigmático, es puro foreshadowing pero no debería darles pistas de qué está pasando.
 
-> Obres els ulls i tot és fosc. Una flama s'encén al palmell de la teva mà, i a la seva llum veus la silueta d'un home alt que et mira ple de ràbia.
+> Obres els ulls i tot és fosc. Ni tan sols la teva visio augmentada amb Auspex et permet penetrar la foscor. Una flama s'encén al palmell de la teva mà, i a la seva llum veus la silueta d'un home alt que et mira ple de ràbia.
 > “Deixa'm anar!” et crida amb veu de tro.
-> Ets conscient de que esta fent servir Dominacion, i saps que no funcionará.
+> Ets conscient de que esta fent servir Dominación, i saps que no funcionará.
 > Rius, i de la foscor en surten cinc siluetes de pura foscor. Agafen l'home i se l'emporten arrossegant-lo.
 > Encara rius quan sents un cop a l'esquena. Abaixes la mirada i veus la punta d'una llança que et surt del pit i t'ha travessat el cor. Et despertes cridant, estirat en un llit.
-> Era un somni, ets a Praga, en un amagatall del barri jueu, i ets el primer dels teus companys que ha arribat a la ciutat.
+> Era un somni, et dius Roland i ets exageradament frances. Ets a Praga, en un amagatall del barri jueu, i ets el primer dels teus companys que ha arribat a la ciutat.
 
 ## Llegada
 

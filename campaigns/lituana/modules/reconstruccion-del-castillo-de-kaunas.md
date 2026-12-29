@@ -12,7 +12,7 @@ title: Reconstrucción del castillo de Kaunas
 
 Kęstutis ha otorgado a uno de los PJs en powiat (feudo) de Kaunas con la condición de que reconstruyan el castillo en ruinas que hay en la colina que hay en la intersección de los ríos Nemunas y Neris.
 
-[[Mapa de Kaunas](image:img-mapa-de-kaunas)
+[Mapa de Kaunas](image:img-mapa-de-kaunas)
 
 ## Background
 
