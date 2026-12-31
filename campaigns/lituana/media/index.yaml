@@ -360,3 +360,15 @@ img-catalin-lartist-lithuanian-knight-pedestrian-small-color:
   file: images/catalin-lartist-lithuanian-knight-pedestrian-small-color.jpg
   title: Lithuanian knight
   tags: []
+img-gintaute:
+  file: images/gintaute.png
+  title: Gintautė
+  tags: [retrato]
+img-vygantas:
+  file: images/vygantas.png
+  title: Vygantas
+  tags: [retrato]
+img-lengvenis-fiodoranis:
+  file: images/lengvenis-fiodoranis.png
+  title: Lengvenis Fiodoranis
+  tags: [retrato]

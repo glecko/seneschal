@@ -3,6 +3,7 @@ id: lengvenis-fiodoranis
 name: Lengvenis Fiodoranis
 aliases: [Lengvenis]
 kind: mortal
+portrait: img-lengvenis-fiodoranis
 ---
 
 - Humano de 55 años. Mayordomo del castillo de Vilnius.

@@ -2,6 +2,7 @@
 id: vygantas
 name: Vygantas
 kind: mortal
+portrait: img-vygantas
 ---
 
 [Wikipedia](https://en.wikipedia.org/wiki/Vygantas)
