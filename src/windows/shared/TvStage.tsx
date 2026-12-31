@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MEDIA } from '../../core/media'
+import type { TvResource } from '../../core/minigames/onTv'
 import type { TvPlayer, TvRow, TvView } from '../../core/tvView'
 import { es, signed } from '../../ui/strings'
 import { BookText } from './BookText'
+import { ResourceIcon } from './ResourceIcon'
 import { StatisticsTable } from './StatisticsTable'
 import { Track } from './Track'
 import { TurnTimer } from './TurnTimer'
@@ -39,9 +41,63 @@ export function TvStage({ view, shape, sound = false, onRulePages }: { view: TvV
           {view.mode === 'combat' && <Combat rows={view.rows} round={view.round} image={view.image} height={height} sound={sound} turnTime={view.turnTime} />}
         </div>
         {view.mode === 'image' && view.party.length > 0 && <Party party={view.party} />}
+        {view.mode === 'minigame' && <Minigame view={view} height={height} width={width} sound={sound} />}
         {view.mode === 'statistics' && <Statistics view={view} height={height} />}
         {view.mode === 'rule' && <RuleStage view={view} onPages={onRulePages} />}
       </div>
+    </div>
+  )
+}
+
+type TvLine = { head: string } | TvResource
+
+/** How wide a letter is, more or less, for its size. */
+const LETTER = 0.46
+
+/** What the players know of a siege or a building site, and beside it its image. */
+function Minigame({ view: { title, turn, groups, image }, height, width, sound }: { view: Extract<TvView, { mode: 'minigame' }>; height: number; width: number; sound: boolean }) {
+  const lines = groups.flatMap(({ name, items }): TvLine[] => [...(name ? [{ head: name }] : []), ...items])
+  const read = (item: TvResource) => es.minigames.shownAs(item.shown, turn.name)
+  /** In some columns, and the largest letters that they leave. A heading never stays alone at the bottom. */
+  const layout = (count: number) => {
+    const each = Math.ceil(lines.length / count)
+    const columns: TvLine[][] = [[]]
+    for (const [i, line] of lines.entries()) {
+      const full = columns.at(-1)!.length >= each || ('head' in line && columns.at(-1)!.length >= each - 1)
+      if (full && columns.length < count && i > 0) columns.push([])
+      columns.at(-1)!.push(line)
+    }
+    const wide = columns.reduce((sum, column) => {
+      const items = column.flatMap((l) => ('head' in l ? [] : [l]))
+      return sum + 3.4 + LETTER * (Math.max(0, ...items.map((l) => l.name.length)) + Math.max(0, ...items.map((l) => read(l).length)))
+    }, 0)
+    const tall = Math.max(...columns.map((column) => column.reduce((sum, l) => sum + ('head' in l ? 1.9 : 1.62), 0)))
+    return { columns, letters: Math.min(48, (height - 250) / tall, (width * (image ? 0.6 : 0.9) - 130) / wide) }
+  }
+  // More columns only when they make it clearly easier to read.
+  const { columns, letters } = [1, 2, 3].map(layout).reduce((best, next) => (next.letters > best.letters * 1.1 ? next : best))
+  return (
+    <div className="tv-minigame">
+      <div className="tv-minigame-panel" style={{ ['--letters' as string]: `${Math.max(20, letters)}px` }}>
+        <div className="tv-minigame-head">
+          <b>{title}</b>
+          <span>{es.minigames.turn(turn.name, turn.now, turn.last)}</span>
+        </div>
+        <div className="tv-minigame-columns">
+          {columns.map((column, i) => (
+            <div key={i}>
+              {column.map((line, n) => ('head' in line ? <h2 key={n}>{line.head}</h2> : (
+                <div key={n} className="tv-resource">
+                  {line.icon ? <ResourceIcon name={line.icon} /> : <i className="resource-icon" />}
+                  <span>{line.name}</span>
+                  <b data-kind={line.shown.kind} style={line.shown.kind === 'word' ? { color: line.shown.colour } : undefined}>{read(line)}</b>
+                </div>
+              )))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="tv-minigame-image"><Picture token={image} sound={sound} /></div>
     </div>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { startOf } from '../../core/media'
 import { actingIn } from '../../core/creatures'
+import { gameOf } from '../../core/minigames/read'
+import { baseOf } from '../../core/tv'
 import { TV_PLAYER_ITEMS } from '../../core/model'
 import { imageOf } from '../../core/summons'
 import { rules } from '../../../wod_system/src/rules'
@@ -13,14 +15,18 @@ import { Icon, type IconName } from './Icon'
 import { useMusic } from './music'
 
 const ICONS: Record<Screen, IconName> = {
-  scene: 'book', players: 'people', combat: 'swords', texts: 'book', npcs: 'present', media: 'picture', calendar: 'calendar', fights: 'swords', statistics: 'bars',
+  scene: 'book', players: 'people', combat: 'swords', texts: 'book', npcs: 'present', media: 'picture', calendar: 'calendar', fights: 'swords', statistics: 'bars', minigames: 'tower',
 }
 const MODES: Mode[] = ['session', 'plan']
 
 /** The menu, always in the same place: where to go, what the players see and hear, and the settings. */
 export function Rail({ onHelp, onReview }: { onHelp: () => void; onReview: () => void }) {
   const { state, mode, setMode, screen, go } = useApp()
-  const { combat } = state.live
+  const { combat, minigames } = state.live
+  const games = Object.entries(minigames).flatMap(([id, { turn }]) => {
+    const known = state.campaign.minigames[id]
+    return known ? [{ title: known.title, turn: gameOf(known).turn, now: turn }] : []
+  })
   const acting = combat?.phase === 'running' ? actingIn(combat) : undefined
   return (
     <nav className="rail">
@@ -34,11 +40,14 @@ export function Rail({ onHelp, onReview }: { onHelp: () => void; onReview: () =>
       <ul className="screens">
         {SCREENS[mode].map((s, i) => (
           <li key={s}>
-            <button aria-current={screen === s} data-live={s === 'combat' && combat !== null} title={`${i + 1}`} onClick={() => go(s)}>
+            <button aria-current={screen === s} data-live={(s === 'combat' && combat !== null) || (s === 'minigames' && games.length > 0)} title={`${i + 1}`} onClick={() => go(s)}>
               <Icon name={ICONS[s]} />
               <span>
                 {es.screens[s]}
                 {s === 'combat' && combat && acting && <small>{es.combat.round(combat.round)}, {acting.name}</small>}
+                {s === 'minigames' && mode === 'session' && games.length > 0 && (
+                  <small>{games.length > 1 ? es.minigames.ongoing(games.length) : es.minigames.turn(games[0]!.turn.name, games[0]!.now)}</small>
+                )}
               </span>
             </button>
           </li>
@@ -53,24 +62,25 @@ export function Rail({ onHelp, onReview }: { onHelp: () => void; onReview: () =>
 
 /** Exactly what the players see, and what is playing. */
 function Stage() {
-  const { state, snapshot, dispatch, mediaUrl, look, mode, go, volume, setVolume } = useApp()
+  const { state, snapshot, dispatch, mediaUrl, look, mode, go, playMinigame, volume, setVolume } = useApp()
   const { tv, music, combat } = state.live
   const fighting = combat?.phase === 'running'
-  const imageId = fighting ? combat.image : tv.image
+  const base = baseOf(state)
+  const imageId = base.image
   const image = imageId ? imageOf(state.campaign, imageId) : undefined
   const song = music.song ? state.campaign.media[music.song] : undefined
   const progress = useMusic(song?.file ? mediaUrl(song.id) : null, music.playing, song ? startOf(song) : 0, volume)
   const { tvView, tvConnected, tvShape } = snapshot
-  const rule = tvView.mode === 'rule' ? tv.rule : undefined
+  const rule = tv.over?.kind === 'rule' && tvView.mode === 'rule' ? tv.over : undefined
   const [rulePages, setRulePages] = useState(1)
-  const showing = tvView.mode === 'rule' ? tvView.title : tvView.mode === 'statistics' ? es.screens.statistics : tv.blank ? es.tv.black : fighting ? es.tv.order : (image?.title ?? es.tv.nothing)
+  const showing = tvView.mode === 'rule' || tvView.mode === 'minigame' ? tvView.title : tvView.mode === 'statistics' ? es.screens.statistics : tv.blank ? es.tv.black : fighting ? es.tv.order : (image?.title ?? es.tv.nothing)
   const page = rule && Math.min(rule.page, rulePages - 1)
   return (
     <div className="stage">
       <section className="stage-tv">
         <button
           className="monitor" data-live={tvConnected && tvView.mode !== 'black'} title={showing}
-          onClick={() => tvView.mode === 'statistics' ? mode === 'session' && go('statistics') : rule ? look({ type: 'power', key: rule.key }, true) : imageId && look({ type: 'image', id: imageId })}
+          onClick={() => tvView.mode === 'minigame' ? base.kind === 'minigame' && playMinigame(base.id) : tvView.mode === 'statistics' ? mode === 'session' && go('statistics') : rule ? look({ type: 'power', key: rule.key }, true) : imageId && look({ type: 'image', id: imageId })}
           style={{ aspectRatio: tvShape, maxWidth: `${9 * tvShape}rem` }}
         >
           <TvStage view={tvView} shape={tvShape} onRulePages={setRulePages} />
@@ -102,7 +112,7 @@ function Stage() {
               {es.tv.connect}
             </button>
           )}
-          {(rule || tv.statistics || imageId) && !tv.blank && (
+          {(tvView.mode === 'rule' || tvView.mode === 'statistics' || tvView.mode === 'minigame' || imageId) && !tv.blank && (
             <button className="quiet" onClick={() => dispatch({ type: 'tv/clear' })}>
               {es.tv.remove}
             </button>

@@ -2,6 +2,7 @@ import {
   STATE, assignPaths, isCampaignFile, isMediaFile, isOwnFile, readCampaign, readDoc, reconcile, renderFile, sameDoc, withSummons, writeCampaign,
   type Doc, type Paths, type Problem, type Read,
 } from '../core/files/campaign'
+import { asideOf, withAside } from '../core/files/aside'
 import { History, type SavedHistory } from '../core/history'
 import type { AppState, Id } from '../core/model'
 import type { Action, RollD10 } from '../core/reducer'
@@ -37,6 +38,8 @@ export class Store {
   #saved = new Map<string, Doc>()
   #stamps = new Map<string, { stamp: string; text: string }>()
   #missing = new Set<string>()
+  /** What was kept aside of the minigames the last time. */
+  #aside = ''
   #unwatch: (() => void) | null = null
   #saveTimer: number | null = null
   #readTimer: number | null = null
@@ -45,7 +48,7 @@ export class Store {
 
   constructor(
     readonly folder: string,
-    /** Where undo and unsolved conflicts are kept, outside the campaign. */
+    /** Where undo, unsolved conflicts and what is said of the minigames at the table are kept, outside the campaign. */
     private readonly privateFolder: string,
     d10: RollD10,
     private readonly onChange: () => void,
@@ -59,8 +62,9 @@ export class Store {
     const read = this.#read(texts)
     this.#paths = read.paths
     this.#saved = writeCampaign(read.state, read.paths)
-    this.history = new History(read.state, d10, () => Math.floor(this.clock() / 1000))
+    this.history = new History(withAside(read.state, readJson(join(privateFolder, 'minigames.json'))), d10, () => Math.floor(this.clock() / 1000))
     this.#resumeClock()
+    this.#aside = JSON.stringify(asideOf(this.state))
 
     const undo = readJson(join(privateFolder, 'undo.json')) as (SavedHistory & { hash: string }) | undefined
     if (undo?.hash === this.#hash()) this.history.restore(undo)
@@ -216,7 +220,13 @@ export class Store {
       this.#saved.delete(path)
     }
     if (this.saveFailed) this.#saveSoon(RETRY_AFTER)
-    else if (pending.length + deleted.length > 0) this.#keepPrivately('undo.json', { hash: this.#hash(), ...this.history.saved })
+    else {
+      const aside = JSON.stringify(asideOf(this.state))
+      const changed = aside !== this.#aside
+      if (changed) this.#keepPrivately('minigames.json', asideOf(this.state))
+      this.#aside = aside
+      if (changed || pending.length + deleted.length > 0) this.#keepPrivately('undo.json', { hash: this.#hash(), ...this.history.saved })
+    }
     if (this.saveFailed !== failedBefore) this.onChange()
   }
 
@@ -324,7 +334,8 @@ export class Store {
     const image = combat?.image ?? null
     const live = { ...state.live, tv, music, combat: state.live.combat && { ...state.live.combat, image } }
     if (changed.has(STATE)) this.history.clear()
-    this.history.state = reconcile({ campaign: state.campaign, live })
+    // The files do not say what has happened in the minigames, nor what is half written.
+    this.history.state = withAside(reconcile({ campaign: state.campaign, live }), asideOf(this.state))
     if (changed.has(STATE)) this.#resumeClock()
 
     this.#keepConflicts()

@@ -22,6 +22,8 @@ El castillo de Kaunas fue asediado y destruido hace 15 años por las Órdenes Te
 
 ## Mechanics
 
+Jugarlo: [El castillo de Kaunas](game:castillo-de-kaunas)
+
 For tracking construction:
 [Spreadsheet](https://docs.google.com/spreadsheets/d/1JNNc_hicPHb_WUqn5NOXkNBp2FnqY-nVsINtKx3IUwY/edit?gid=1081873684#gid=1081873684)
 
@@ -51,7 +53,7 @@ Los PJs tienen que conseguir como mínimo:
 1. Un maestro masón (arquitecto principal) – Salario 6 grivnas / dia
 2. Un maestro cantero (cortar piedras) – Salario 5 grivnas / dia
 3. Un maestro carpintero (construir puertas, vigas, portcullis, puentes etc. y también barcos/carros) – Salario 5 grivnas / dia
-   1. Inteligencia + Sabiduría Popular D8 (2 éxitos) para saber que los rutenos tienen fama de carpinteros.
+   1. Inteligencia + Sabiduría Popular D7 (2 éxitos) para saber que los rutenos tienen fama de carpinteros.
 4. Plebeyos (para hacer de peones) – Salario 2 grivnas / dia
 5. Dinero para pagarles.
 6. Bueyes y carros (o barcos) para transportar las piedras

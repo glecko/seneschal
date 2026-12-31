@@ -1,6 +1,8 @@
 import type { Wound } from '../../wod_system/src/health'
 import type { CalendarState } from './calendar'
 import type { PrintSettings } from './print'
+import type { Fields } from '../../wod_system/src/reader'
+import type { Level } from './minigames/definition'
 import type { Boost, CreatureKind, Form, FormKey, Stats, Vitals } from '../../wod_system/src/model'
 
 export type Id = string
@@ -137,6 +139,13 @@ export interface Fight {
   enemies: ({ npc: Id; ally?: boolean; visibility?: Visibility; reinforcement?: boolean; form?: string } & Called)[]
 }
 
+/** A game of resources, such as a siege. It is kept as it is written: `gameOf` understands it. */
+export interface Minigame {
+  id: Id
+  title: string
+  data: Fields
+}
+
 export interface Campaign {
   name: string
   currentSession: Id
@@ -145,6 +154,7 @@ export interface Campaign {
   players: Player[]
   media: Record<Id, Media>
   fights: Record<Id, Fight>
+  minigames: Record<Id, Minigame>
   xp: XpAward[]
   /** The fights that are over, in the order they ended. */
   fought: Fought[]
@@ -262,11 +272,66 @@ export interface StatisticsChoice {
   perTurn: boolean
 }
 
+/** What has been written of some rolls that happen at the table. */
+export interface RollSheet {
+  /** By roll: the players who take part, when it is not the usual ones. */
+  who: Record<string, Id[]>
+  /** By field, exactly as it was typed. */
+  dice: Record<string, string>
+}
+
+/** One thing that happened in a minigame. */
+export interface MinigameEntry {
+  id: Id
+  turn: number
+  kind: 'turn' | 'deed' | 'change'
+  /** What was done, or why something changed. */
+  name?: string
+  place?: string
+  rolls?: { name: string; player?: string; value: number; auto?: true }[]
+  changes: { id: Id; before: number; after: number }[]
+  says?: string[]
+}
+
+/** A minigame that is being played. It can take several sessions. */
+export interface RunningMinigame {
+  turn: number
+  /** By resource. */
+  values: Record<Id, number>
+  /** Those that the DM has yet to fill in. */
+  blank?: Id[]
+  /** How much of each resource the players see, when it is not where it starts. */
+  levels: Record<Id, Level>
+  /** Improvised: what changes every turn from now on. */
+  every: { id: Id; resource: Id; amount: number; why?: string }[]
+  /** Improvised: resources that are not in the file. */
+  invented: Record<Id, { name: string; shown: boolean }>
+  /** The rolls of the end of the turn. */
+  sheet: RollSheet
+  /** Actions and events that wait for their rolls. */
+  open: (RollSheet & { id: Id; deed: string; place?: string })[]
+  /** The last things that happened, from the oldest. */
+  log: MinigameEntry[]
+  nextId: number
+}
+
+/** What the players see and hear is never undone. `tv.ts` says which of it shows. */
+export interface Tv {
+  image: Id | null
+  /** The minigame that was sent, with the image sent while it is there. */
+  minigame?: { id: Id; image: Id | null }
+  /** Looked at for a moment, over anything else. */
+  over?: { kind: 'rule'; key: string; page: number } | ({ kind: 'statistics' } & StatisticsChoice)
+  blank: boolean
+}
+
 export interface Live {
   party: Record<Id, Vitals>
-  tv: { image: Id | null; blank: boolean; rule?: { key: string; page: number }; statistics?: StatisticsChoice }
+  tv: Tv
   music: { song: Id | null; playing: boolean }
   combat: Combat | null
+  /** Those being played. */
+  minigames: Record<Id, RunningMinigame>
   calendar: CalendarState
   settings: Settings
 }

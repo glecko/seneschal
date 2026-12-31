@@ -3,8 +3,11 @@ import type { Wound } from '../../wod_system/src/health'
 import type { CreatureKind } from '../../wod_system/src/model'
 import { powerReference } from '../../wod_system/src/rules'
 import { activeConditions, actingIn, getActor, type Actor } from './creatures'
+import { minigameOnTv, type TvMinigame } from './minigames/onTv'
+import { playing } from './minigames/playing'
 import type { AppState, Id } from './model'
 import { statisticsOf, type Figures } from './statistics'
+import { baseOf, overOf, type Base } from './tv'
 
 /** Everything the TV window ever receives. Anything missing here cannot leak. */
 export type TvView =
@@ -13,6 +16,7 @@ export type TvView =
   | { mode: 'image'; image: string | null; party: TvPlayer[] }
   | { mode: 'combat'; image: string | null; round: number; rows: TvRow[]; turnTime?: number }
   | { mode: 'statistics'; perTurn: boolean; all: boolean; rows: TvStatistic[] }
+  | ({ mode: 'minigame'; image: string | null } & TvMinigame)
 
 export interface TvStatistic extends Figures {
   name: string
@@ -47,22 +51,17 @@ export type TvRow = { key: string; current: boolean } & (
 /** Turns an internal id into a token that says nothing: file names and ids may contain hidden names. */
 export type Opaque = (id: Id) => string
 
-/** The image the TV is showing right now: during a fight, only one sent during that fight. */
-export function imageOnTv(state: AppState): Id | null {
-  const { live } = state
-  if (live.tv.blank || live.tv.statistics || ruleOnTv(state)) return null
-  return live.combat?.phase === 'running' ? live.combat.image : live.tv.image
+/** What is beside a minigame: the image that was sent, its own or, without either, whatever was already there. */
+function minigameImage({ campaign, live }: AppState, { id, image }: Extract<Base, { kind: 'minigame' }>): Id | null {
+  const own = campaign.minigames[id]?.data['image']
+  return image ?? (typeof own === 'string' && campaign.media[own] ? own : live.tv.image)
 }
 
-function ruleOnTv({ live }: AppState): Extract<TvView, { mode: 'rule' }> | undefined {
-  const shown = live.tv.rule
-  if (!shown) return
-  const power = powerReference(shown.key)?.power
-  if (power?.bookText || power?.customRules) {
-    // Links mean nothing on the TV: only their words go.
-    const custom = power.customRules?.replace(/\[([^\]]+)\]\(\w+:[^)\s]+\)/g, '$1')
-    return { mode: 'rule', title: power.name, text: power.bookText ?? '', custom, page: shown.page }
-  }
+function ruleOnTv(key: string, page: number): Extract<TvView, { mode: 'rule' }> {
+  const { name, bookText, customRules } = powerReference(key)!.power
+  // Links mean nothing on the TV: only their words go.
+  const custom = customRules?.replace(/\[([^\]]+)\]\(\w+:[^)\s]+\)/g, '$1')
+  return { mode: 'rule', title: name, text: bookText ?? '', custom, page }
 }
 
 /** Milliseconds since the current turn began. */
@@ -70,15 +69,15 @@ export const turnTime = ({ live }: AppState, clock: number): number | undefined 
   live.combat?.phase === 'running' ? Math.max(0, clock - live.combat.began * 1000) : undefined
 
 export function buildTvView(state: AppState, opaque: Opaque, clock: number): TvView {
-  const { live } = state
+  const { campaign, live } = state
   if (live.tv.blank) return { mode: 'black' }
-  const rule = ruleOnTv(state)
-  if (rule) return rule
+  const over = overOf(state)
+  if (over?.kind === 'rule') return ruleOnTv(over.key, over.page)
   const image = (id: Id | null | undefined) => (id ? opaque(id) : null)
-  if (live.tv.statistics) {
-    const { fight, perTurn } = live.tv.statistics
+  if (over) {
+    const { fight, perTurn } = over
     // Those of the enemies, and even who they were, are only for the DM.
-    const rows = statisticsOf(state, live.tv.statistics).filter((s) => s.player)
+    const rows = statisticsOf(state, over).filter((s) => s.player)
       .map(({ name, portrait, time, blood, dealt, taken, kills, letargo }) => ({ name, portrait: image(portrait), time, blood, dealt, taken, kills, letargo }))
     return { mode: 'statistics', perTurn, all: fight === 'all', rows }
   }
@@ -107,6 +106,10 @@ export function buildTvView(state: AppState, opaque: Opaque, clock: number): TvV
     const timed = actingIn(live.combat)?.player ? { turnTime: turnTime(state, clock) } : {}
     return { mode: 'combat', image: image(live.combat.image), round: live.combat.round, rows, ...timed }
   }
+
+  const base = baseOf(state)
+  const played = base.kind === 'minigame' ? playing(campaign.minigames[base.id], live.minigames[base.id]) : undefined
+  if (base.kind === 'minigame' && played) return { mode: 'minigame', image: image(minigameImage(state, base)), ...minigameOnTv(played) }
 
   const party = live.settings.tvAlways
     ? state.campaign.players.flatMap((p) => {

@@ -44,7 +44,7 @@ export function PowerReferenceCard({ reference }: { reference: string }) {
   if (!entry) return <p className="hint">{es.missing}</p>
   const { name, bookText, customRules, effect, requires } = entry.power
   const { tv } = state.live
-  const on = !tv.blank && tv.rule?.key === reference
+  const on = !tv.blank && tv.over?.kind === 'rule' && tv.over.key === reference
   return (
     <article className="power-reference-card">
       <span className="over">{referenceLabel(entry)}</span>

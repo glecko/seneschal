@@ -62,6 +62,8 @@ function put(node: unknown, at: string[], value: unknown): unknown {
 /** Typing in one field is one undo step, not one per keystroke. */
 function typingKey(action: Action): string | null {
   switch (action.type) {
+    case 'minigame/roll':
+      return `${action.type}:${action.minigame}:${action.open ?? ''}:${action.field}`
     case 'calendar/sentence':
     case 'calendar/festivity':
       return `${action.type}:${action.day}`

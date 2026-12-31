@@ -7,10 +7,11 @@ import { DayPlan } from './Calendar'
 import { CombatPanel } from './Combat'
 import { Icon } from './Icon'
 import { Ledger } from './Ledger'
-import { SessionNotes } from './Notes'
+import { SessionNotes, WITH_NOTES } from './Notes'
 import { MediaBrowser } from './Media'
 import { FightRecruit } from './Fights'
 import { TextIndex } from './Index'
+import { MinigamePanel } from './MinigamePanel'
 import { byName } from './People'
 import { Sheet } from './Players'
 
@@ -29,6 +30,8 @@ export function Desk() {
         return { panel: <CombatPanel /> }
       case 'fights':
         return { panel: <FightRecruit /> }
+      case 'minigames':
+        return { panel: mode === 'session' ? <MinigamePanel /> : null }
       case 'statistics':
         return { panel: null }
       case 'texts':
@@ -73,7 +76,7 @@ export function Desk() {
           <LookCard item={power} />
         </div>
       )}
-      {mode === 'session' && screen === 'scene' && <SessionNotes />}
+      {mode === 'session' && WITH_NOTES.includes(screen) && <SessionNotes />}
     </aside>
   )
 }

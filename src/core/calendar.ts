@@ -78,6 +78,13 @@ export const yearlyKey = (day: number): string => {
   return `${month}-${d}`
 }
 
+/** Moves on some days, saying in each what was done. What somebody wrote about a day stays. */
+export function passDays(calendar: CalendarState, days: number, sentence: string): CalendarState {
+  const sentences = { ...calendar.sentences }
+  for (let day = calendar.today; day < calendar.today + days; day++) sentences[day] ||= sentence
+  return { ...calendar, today: calendar.today + days, sentences }
+}
+
 /** What is special about a day. Something written for that very day wins over what comes back every year. */
 export function festivityOn({ festivities }: CalendarState, day: number): { text: string; yearly: boolean } {
   const once = festivities[day]

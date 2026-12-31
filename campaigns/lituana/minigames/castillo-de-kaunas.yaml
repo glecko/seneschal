@@ -1,0 +1,177 @@
+id: castillo-de-kaunas
+title: El castillo de Kaunas
+image: img-mapa-de-kaunas
+sides: { players: Jugadores }
+
+turn:
+  name: Quincena
+  last: 10
+  days: 14
+  end: Llega el invierno
+  heading: Construcción
+  rolls:
+    suerte: { name: Suerte en la obra, total: 1D10 }
+    diezmo: { name: Recaudar el diezmo, players: Astucia + Senescal D7 }
+    alimentarse: { name: Alimentarse, players: Destreza + Sigilo D6, who: all }
+  do:
+    # Masón, cantero y carpintero cuentan siempre, también a 0. Vidriero y herrero, solo si los hay.
+    - let nivel = sum(maestros) / (3 + if(vidriero > 0, 1, 0) + if(herrero > 0, 1, 0))
+    - obra += peones * moral / 10 * nivel / 3 * progreso / 100 + suerte
+    - progreso = 100
+    # Si nadie recauda, no entra nada.
+    - if: rollers(diezmo) > 0
+      do: tesoro += impuestos + 100 * diezmo
+    - let jornales = if(mason > 0, sueldo_mason, 0) + if(cantero > 0, sueldo_cantero, 0) + if(carpintero > 0, sueldo_carpintero, 0) + if(vidriero > 0, sueldo_vidriero, 0) + if(herrero > 0, sueldo_herrero, 0)
+    - tesoro -= 14 * jornales
+    - if: short(tesoro) > 0
+      say: Faltan {short(tesoro)} grivnas para pagar a los maestros
+    # A 2 grivnas al día. Quien no cobra se marcha.
+    - let sin_cobrar = max(0, peones - floor(tesoro / 28))
+    - tesoro -= 28 * (peones - sin_cobrar)
+    - if: sin_cobrar > 0
+      do:
+        - moral -= if(sin_cobrar > peones / 5, 2, 1)
+        - peones -= sin_cobrar
+      say: Se marchan {sin_cobrar} peones sin cobrar
+    - if: fails(alimentarse) > 0
+      do: moral -= fails(alimentarse)
+    - if: obra >= trabajo
+      say: El castillo está terminado
+  remind:
+    # Solo avisa: lo que se retrasa la obra lo decide el máster. Un tercio menos por cada carro que falta.
+    - if: barcos < 1 and carros < 3
+      say: "Falta piedra, con {carros} de 3 carros y ningún barco: baja un {round(100 * (3 - carros) / 3)}% «Progreso de esta quincena»"
+
+resources:
+  obra:
+    name: Obra
+    icon: tower
+    value: 0
+    max: trabajo
+    show: percent
+    levels: [unknown, feel, range, exact]
+    feel: [0, trabajo]
+    words: [En ruinas, Empezada, Buen progreso, Avanzada, Casi terminada]
+    phrases:
+      General:
+        - Se ha limpiado la maleza que cubría la ruina y se ha despejado el camino que lleva al castillo.
+        - Se ha marcado el trazado de los edificios a construir y se han establecido los almacenes de material.
+        - Se ha terminado de cavar el foso y se han colocado los paneles de refuerzo.
+        - Se ha limpiado y reforzado el pozo del antiguo castillo.
+        - Se ha acabado de construir el mecanismo para levantar el puente levadizo y se ha colocado y anclado el puente.
+        - La reja del rastrillo está montada y el sistema de contrapesos funciona.
+        - Se han construido los hornos de la cocina y los estantes de la bodega y almacenes.
+        - Se han colocado las losas de piedra en los suelos de los interiores.
+        - Se ha construido el techo de la torre de homenaje.
+        - Se han instalado y reforzado las puertas de la torre de homenaje.
+      Carpintería:
+        - Se han construido y colocado los andamios en sus lugares.
+        - Se han tallado las vigas principales de la torre de homenaje.
+        - El puente levadizo ha sido construido y está listo para colocarse en su lugar.
+        - Se han tallado y colocado las estructuras de madera del gran salón.
+        - Se han instalado las vigas de la primera planta de la torre de homenaje.
+        - Se ha construido el establo contra la muralla oriental.
+        - Se han construido las escaleras interiores de las torres exteriores y de acceso al camino de ronda.
+        - Se han instalado las vigas de la última planta de la torre de homenaje.
+        - Se han instalado las letrinas en los exteriores de los muros.
+        - Se han construido y colocado los muebles, antorcheras y decoraciones interiores.
+      Cantería:
+        - El maestro cantero ha confirmado que los cimientos de la ruina aún pueden aprovecharse, y se han rellenado las grietas más importantes.
+        - Se han retirado toneladas de escombros del patio interior.
+        - Se ha completado el arco de entrada y los pilares de la puerta principal.
+        - Se han levantado los muros de piedra del primer nivel de la torre de homenaje.
+        - La muralla oriental ha alcanzado la altura del primer nivel.
+        - Se han acabado de poner las paredes de piedra de la muralla norte y sus torres.
+        - Se han levantado los muros de la última planta de la torre de homenaje.
+        - Los muros de piedra de todas las murallas han sido levantados.
+        - Se han colocado las almenas y reforzado los últimos tramos de muralla y baluartes.
+        - Se han construido las bóvedas restantes de las salas interiores.
+  tesoro: { name: Grivnas, icon: coin, value: 0, levels: [exact], empty: Agotadas }
+  # Se empieza sin ninguno, y se reclutan. Los 25 solo son para simular.
+  peones: { name: Peones, icon: people, value: 25, start: 0, levels: [exact], empty: Ninguno }
+  # Los que traen piedra. Hacen falta 3 carros o 1 barco.
+  carros: { name: Carros, icon: cart, value: 0, levels: [exact], zero: hide }
+  barcos: { name: Barcos, icon: boat, value: 0, levels: [exact], zero: hide }
+  moral:
+    name: Moral
+    icon: heart
+    value: 10
+    levels: [feel]
+    feel: [2, 12]
+    words: [Desesperada, Abatida, Inquieta, Vacilante, Firme, Animosa, Inquebrantable]
+    empty: Perdida
+  # Castillo simple 250, medio 300, complejo 350. Depende del plano que dibujen.
+  trabajo: { name: Trabajo necesario, value: 250, setup: filled }
+  # Nivel de cada maestro, de 1 a 5. A 0, no hay, y no cobra. El valor solo es para simular: al jugar se rellena.
+  mason: { name: Nivel del masón, row: Masón, as: Nivel, group: maestros, value: 3, setup: blank }
+  cantero: { name: Nivel del cantero, row: Cantero, as: Nivel, group: maestros, value: 3, setup: blank }
+  carpintero: { name: Nivel del carpintero, row: Carpintero, as: Nivel, group: maestros, value: 3, setup: blank }
+  vidriero: { name: Nivel del vidriero, row: Vidriero, as: Nivel, group: maestros, value: 0, setup: blank }
+  herrero: { name: Nivel del herrero, row: Herrero, as: Nivel, group: maestros, value: 0, setup: blank }
+  # Los salarios son al día. Menos 0.5 por éxito al negociar.
+  sueldo_mason: { name: Salario del masón, row: Masón, as: Salario, value: 6, setup: filled }
+  sueldo_cantero: { name: Salario del cantero, row: Cantero, as: Salario, value: 5, setup: filled }
+  sueldo_carpintero: { name: Salario del carpintero, row: Carpintero, as: Salario, value: 5, setup: filled }
+  sueldo_vidriero: { name: Salario del vidriero, row: Vidriero, as: Salario, value: 7, setup: filled }
+  sueldo_herrero: { name: Salario del herrero, row: Herrero, as: Salario, value: 5, setup: filled }
+  impuestos: { name: Impuestos de base, value: 600 }
+  # Menos si llueve o si falta piedra. Vuelve al 100% cada quincena.
+  progreso: { name: Progreso de esta quincena, value: 100, show: percent }
+
+actions:
+  evaluar:
+    name: Evaluar el progreso
+    text: 1 éxito, cómo va. 2, un cálculo aproximado. 3 o más, el porcentaje exacto.
+    rolls:
+      ojo: { players: Percepción + Senescal D7 }
+    do:
+      say: "{ojo} éxitos al evaluar la obra"
+  peones:
+    name: Reclutar peones
+    text: 3, y 2 más por éxito. En el campamento ruteno, a dificultad 8.
+    rolls:
+      labia: { players: Carisma + Liderazgo D6 }
+    do: peones += 3 * rollers(labia) + 2 * labia
+  carro: { name: Comprar un carro, text: Hacen falta 3 carros o 1 barco para traer la piedra., if: tesoro >= 200, do: [tesoro -= 200, carros += 1] }
+  barco: { name: Comprar un barco, text: Hacen falta 3 carros o 1 barco para traer la piedra., if: tesoro >= 300, do: [tesoro -= 300, barcos += 1] }
+
+events:
+  emisario:
+    name: Emisario de Kęstutis
+    text: Un emisario de Kęstutis viene a supervisar la construcción. Si los jugadores no han planeado construir un templo pagano, exige que se modifiquen los planos para incorporar uno. Por otro lado trae 500 grivnas para apoyar el proyecto.
+    do: tesoro += 500
+  pelea: { name: Pelea entre trabajadores, text: Una pelea entre trabajadores disminuye la moral., do: moral -= 1 }
+  festival: { name: Festival de la cosecha de vino, text: Festival de la cosecha de vino! +1 de moral, do: moral += 1 }
+  ciervo:
+    name: Ciervo blanco en Garliava
+    text: Se ha visto un ciervo blanco en Garliava. El vaidila dice que es un presagio favorable. +1 de moral.
+    do: moral += 1
+  tisis:
+    name: Un maestro muere de tisis
+    text: Uno de los maestros contrae tisis (tuberculosis) y muere.
+    effect: Pon a 0 el nivel del maestro que muere, y deja de cobrar.
+  lluvias:
+    name: Lluvias en la cantera
+    text: Fuertes lluvias inundan la cantera. 50% de progreso este turno.
+    do: progreso *= 0.5
+  saqueo:
+    name: La Orden saquea un pueblo
+    text: La Orden Teutónica saquea y quema uno de los pueblos. Ese pueblo ya no dará impuestos hasta invierno (-100 grivnas / turno).
+    do: impuestos -= 100
+  castores:
+    name: Colonia de castores
+    text: Los cazadores de Kaunas encuentran una gran colonia de castores de los que obtienen pieles de alta calidad. +200 grivnas de impuestos.
+    do: tesoro += 200
+
+simulate:
+  stop: obra >= trabajo
+  chart: obra
+  who: { diezmo: 3 }
+  results:
+    - { name: Terminado antes del invierno, if: obra >= trabajo }
+    - { name: Algún peón se va sin cobrar, ever: sin_cobrar > 0 }
+  adjust:
+    peones: [0, 50]
+    tesoro: [0, 2000]
+    moral: [1, 15]
+    trabajo: [200, 400]

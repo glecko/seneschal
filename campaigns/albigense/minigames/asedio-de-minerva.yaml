@@ -1,0 +1,262 @@
+id: asedio-de-minerva
+title: Asedio de Minerva
+image: img-termes
+sides: { players: Defensores, enemy: Cruzados }
+
+turn:
+  name: Día
+  days: 1
+  do:
+    - e_comida -= sum(enemigos)
+    - enemigos = ceil(enemigos * (1 - e_desgaste / 100))
+    # Mientras la torre de Termenet sea nuestra, el agua viene del río.
+    - if: torre == 0
+      in: ciudad
+      do: agua -= sum(gente)
+    - in: [ciudad, termenet]
+      do: comida -= sum(gente)
+    # Para calentarse, 5 kg por persona.
+    - madera -= 5 * sum(gente)
+    - denarios -= 8 * caballeros + 7 * sargentos + 5 * sum(mercenarios)
+    # Después de comer y cobrar, y con el desgaste que había al empezar el día.
+    - in: [ciudad, termenet]
+      do: gente = ceil(gente * (1 - desgaste / 100))
+    - if: short(agua) > 0
+      say: No hay agua para todos
+    - if: short(comida) > 0
+      say: No hay comida para todos
+    - if: short(madera) > 0
+      say: No hay madera para todos
+    - if: short(denarios) > 0
+      say: Faltan {short(denarios)} denarios para las soldadas
+
+places:
+  ciudad: Ciudad
+  termenet: Torre de Termenet
+  enemigo: Sitiadores
+
+resources:
+  denarios: { name: Denarios, icon: coin, value: 9000, levels: [exact], empty: Agotados }
+  torre: { name: Torre de Termenet, icon: tower, value: 1, steps: [Perdida, Nuestra], levels: [exact] }
+  # Las tomadas ya no se defienden y, sin la torre, tampoco la exterior ni la media. Si recuperan una, baja las tomadas.
+  tomadas: { name: Murallas tomadas, icon: wall, value: 0, max: 4, zero: hide }
+  linea: { name: Defendemos la muralla, icon: shield, value: 0, min: "max(tomadas, if(torre == 0, 2, 0))", steps: [Exterior, Media, Interior, Del castillo, Ninguna], levels: [exact] }
+
+  agua:
+    name: Agua
+    icon: drop
+    place: ciudad
+    value: 1800
+    max: 3000
+    show: turns
+    levels: [unknown, feel, range, exact]
+    feel: [0, 4]
+    words: [Casi nada, Escasa, Suficiente, Abundante]
+    empty: Agotada
+    endless: Del río
+    # Con la torre en nuestras manos, para saber cuánto durarían las cisternas sin el río.
+    uses: sum(gente)
+  comida:
+    name: Comida
+    icon: bread
+    value: { ciudad: 50000, termenet: 0 }
+    show: turns
+    levels: { ciudad: [unknown, feel, range, exact], termenet: [feel, range, exact] }
+    feel: [0, 60]
+    words: [Casi nada, Escasa, Suficiente, Abundante]
+    empty: Agotada
+  madera:
+    name: Madera
+    icon: log
+    place: ciudad
+    value: 30000
+    unit: kg
+    show: turns
+    levels: [unknown, feel, range, exact]
+    feel: [0, 10]
+    words: [Casi nada, Escasa, Suficiente, Abundante]
+    empty: Agotada
+  # Sin agua, un 25% al día. Sin comida, un 10% más. Sin madera, un 3% más.
+  desgaste:
+    name: Desgaste diario
+    icon: skull
+    place: [ciudad, termenet]
+    is: if(sum(gente) == 0, 0, if(torre == 0 and agua == 0, 25, 0) + if(comida == 0, 10, 0) + if(madera == 0, 3, 0))
+    show: percent
+    zero: hide
+
+  civiles: { name: Civiles, icon: people, place: ciudad, group: gente, value: 350, levels: [exact] }
+  milicia: { name: Milicia, icon: militia, group: gente, value: { ciudad: 150, termenet: 0 }, levels: [exact], zero: hide }
+  caballeros: { name: Caballeros, icon: horse, group: [gente, tropas], value: { ciudad: 20, termenet: 0 }, levels: [exact], zero: hide }
+  sargentos: { name: Sargentos, icon: horse, group: [gente, tropas], value: { ciudad: 40, termenet: 0 }, levels: [exact], zero: hide }
+  routiers: { name: Routiers, icon: helm, group: [gente, tropas, mercenarios], value: { ciudad: 30, termenet: 0 }, levels: [exact], zero: hide }
+  almogavares: { name: Almogávares, icon: helm, group: [gente, tropas, mercenarios], value: { ciudad: 20, termenet: 0 }, levels: [exact], zero: hide }
+
+  armas: { name: Armas, icon: sword, value: { ciudad: 110, termenet: 0 }, levels: { ciudad: [unknown, exact], termenet: [exact] } }
+  arcos: { name: Arcos, icon: bow, value: { ciudad: 50, termenet: 0 }, levels: { ciudad: [unknown, exact], termenet: [exact] }, zero: hide }
+  flechas: { name: Flechas, icon: arrows, value: { ciudad: 150, termenet: 0 }, levels: { ciudad: [unknown, exact], termenet: [exact] }, zero: hide }
+  ballestas: { name: Ballestas, icon: crossbow, value: { ciudad: 35, termenet: 0 }, levels: { ciudad: [unknown, exact], termenet: [exact] }, zero: hide }
+  virotes: { name: Virotes, icon: arrows, value: { ciudad: 105, termenet: 0 }, levels: { ciudad: [unknown, exact], termenet: [exact] }, zero: hide }
+  # Quién puede luchar: primero se arman los soldados y luego la milicia. Un arco o una ballesta sin munición no cuenta.
+  armados: { name: Soldados con arma, icon: sword, place: [ciudad, termenet], is: "min(sum(tropas), armas + min(arcos, flechas) + min(ballestas, virotes))", zero: hide }
+  milicianos: { name: Milicianos con arma, icon: militia, place: [ciudad, termenet], is: "min(milicia, armas + min(arcos, flechas) + min(ballestas, virotes) - armados)", zero: hide }
+  tiradores: { name: Tiradores, icon: bow, place: [ciudad, termenet], is: "min(sum(tropas) + milicia, min(arcos, flechas) + min(ballestas, virotes))", zero: hide }
+  onagros: { name: Onagros, icon: wheel, value: { ciudad: 0, termenet: 0 }, levels: [exact], zero: hide }
+
+  # De las de la ciudad solo cuenta la que se defiende ahora. Las demás recuerdan cómo estaban.
+  exterior: { name: Muralla exterior, icon: wall, place: ciudad, group: muralla, if: linea == 0, value: 0, steps: [Intacta, Dañada, Abierta], levels: [exact] }
+  media: { name: Muralla media, icon: wall, place: ciudad, group: muralla, if: linea == 1, value: 0, steps: [Intacta, Dañada, Abierta], levels: [exact] }
+  interior: { name: Muralla interior, icon: wall, place: ciudad, group: muralla, if: linea == 2, value: 0, steps: [Intacta, Dañada, Abierta], levels: [exact] }
+  castillo: { name: Muralla del castillo, icon: wall, place: ciudad, group: muralla, if: linea == 3, value: 0, steps: [Intacta, Dañada, Abierta], levels: [exact] }
+  muro: { name: Muralla, icon: wall, place: termenet, group: muralla, value: 0, steps: [Intacta, Dañada, Abierta], levels: [exact] }
+
+  e_caballeros: { name: Caballeros, icon: horse, place: enemigo, group: [enemigos, asaltantes], value: 150, levels: [hidden, unknown, range] }
+  e_sargentos: { name: Sargentos, icon: horse, place: enemigo, group: [enemigos, asaltantes], value: 300, levels: [hidden, unknown, range] }
+  e_routiers: { name: Routiers, icon: helm, place: enemigo, group: [enemigos, asaltantes], value: 250, levels: [hidden, unknown, range] }
+  e_peregrinos: { name: Peregrinos, icon: militia, place: enemigo, group: enemigos, value: 800, levels: [hidden, unknown, range] }
+  e_comida: { name: Comida, icon: bread, place: enemigo, value: 20000, show: turns }
+  e_desgaste: { name: Desgaste diario, icon: skull, place: enemigo, value: 2, show: percent }
+  e_onagros: { name: Onagros, icon: wheel, place: enemigo, value: 0, levels: [hidden, exact], zero: hide }
+  e_gatos: { name: Gatos, icon: cat, place: enemigo, value: 0, levels: [hidden, exact], zero: hide }
+
+actions:
+  impuestos: { name: Recaudar impuestos, section: Planning, text: 1 éxito = 1000 denarios., rolls: { exitos: { players: Astucia + Senescal D6 } }, do: denarios += 1000 * exitos }
+  cisternas: { name: Llenar las cisternas, section: Planning, text: 1 éxito = 800 galones de agua. Caben 3000., rolls: { exitos: { players: Inteligencia + Senescal D6 } }, do: agua += 800 * exitos }
+  provisiones: { name: Recolectar comida, section: Planning, text: 1 éxito = 2000 raciones., in: ciudad, rolls: { exitos: { players: Astucia + Senescal D6 } }, do: comida += 2000 * exitos }
+  talar: { name: Recolectar madera, section: Planning, text: 1 éxito = 15000 kg de madera (5 onagros)., rolls: { exitos: { players: Inteligencia + Senescal D6 } }, do: madera += 15000 * exitos }
+  municion:
+    name: Recolectar materiales para flechas y virotes
+    section: Planning
+    text: 1 éxito = 80, la mitad de cada. Para otro reparto, cámbialo a mano.
+    in: ciudad
+    rolls: { exitos: { players: Inteligencia + Senescal D6 } }
+    do:
+      - flechas += 40 * exitos
+      - virotes += 40 * exitos
+  forjar: { name: Recolectar materiales para armas, section: Planning, text: 1 éxito = 10 armas., in: ciudad, rolls: { exitos: { players: Inteligencia + Senescal D6 } }, do: armas += 10 * exitos }
+  hacer_arcos: { name: Recolectar materiales para arcos, section: Planning, text: 1 éxito = 10 arcos., in: ciudad, rolls: { exitos: { players: Inteligencia + Senescal D6 } }, do: arcos += 10 * exitos }
+  hacer_ballestas: { name: Recolectar materiales para ballestas, section: Planning, text: 1 éxito = 10 ballestas., in: ciudad, rolls: { exitos: { players: Inteligencia + Senescal D6 } }, do: ballestas += 10 * exitos }
+  onagro: { name: Construir un onagro, section: [Planning, Durante el asedio], text: Cuesta 3000 kg de madera., in: [ciudad, termenet], if: madera >= 3000, do: [madera -= 3000, onagros += 1] }
+  contrabombardeo:
+    name: Disparar los onagros
+    section: Durante el asedio
+    text: Cada éxito destruye un onagro enemigo.
+    in: [ciudad, termenet]
+    if: onagros > 0 and e_onagros > 0
+    rolls:
+      aciertos: { name: Nuestros onagros, dice: onagros, difficulty: 9 }
+    do: e_onagros -= aciertos
+  replegarse:
+    name: Replegarse a la siguiente muralla
+    section: Durante el asedio
+    text: Abandonan la muralla que defienden y pasan a la siguiente que no esté abierta. Desde la del castillo ya no hay adónde ir.
+    in: ciudad
+    if: linea < 3
+    do: linea = if(linea < 1 and media < 2, 1, if(linea < 2 and interior < 2, 2, 3))
+
+  e_onagro: { name: Construir un onagro, side: enemy, do: e_onagros += 1 }
+  e_gato: { name: Construir un gato, side: enemy, do: e_gatos += 1 }
+  bombardeo:
+    name: Bombardeo
+    side: enemy
+    in: [ciudad, termenet]
+    if: e_onagros > 0 and if(at(ciudad), linea < 4, torre == 1)
+    rolls:
+      impactos: { name: Onagros enemigos, dice: e_onagros, difficulty: 8 }
+    do: { if: impactos > 0, do: muralla += 1 }
+  zapa:
+    name: Zapadores
+    side: enemy
+    text: Usa todos los gatos. Con al menos 1 éxito dañan la muralla. Cada éxito de los tiradores causa 20 impactos a routiers y peregrinos.
+    in: [ciudad, termenet]
+    if: e_gatos > 0 and if(at(ciudad), linea < 4, torre == 1)
+    rolls:
+      golpe: { name: Picar el muro, dice: e_gatos, difficulty: 6 }
+      disparos: { name: Tiradores, dice: floor(tiradores / 10), difficulty: 8 }
+    do:
+      - e_gatos = 0
+      - let arqueros = min(arcos, flechas, tiradores)
+      - flechas -= arqueros
+      - virotes -= tiradores - arqueros
+      - strike(20 * disparos, e_routiers / 3, e_peregrinos / 1)
+      - { if: golpe > 0, do: muralla += 1 }
+  asalto:
+    name: Asalto
+    side: enemy
+    text: Primero se acercan bajo los disparos y luego combaten los que quedan. Si en el combate sacan más éxitos o no queda nadie que luche, toman la zona. Usan todos los gatos, y los pierden si no la toman. Cada éxito causa 20 impactos al otro lado.
+    in: [ciudad, termenet]
+    if: sum(asaltantes) > 0 and if(at(ciudad), linea < 4, torre == 1)
+    # Un dado por cada 10 tiradores. Cada gato estorba a 2 de esos dados.
+    first:
+      rolls:
+        flechazos: { name: Disparos al acercarse, dice: "floor(tiradores / 10) - min(2 * e_gatos, floor(tiradores / 10))", difficulty: 6 }
+        flechazos_gatos: { name: Disparos contra los gatos, dice: "min(2 * e_gatos, floor(tiradores / 10))", difficulty: 8 }
+      do: strike(20 * (flechazos + flechazos_gatos), e_caballeros / 5, e_sargentos / 4, e_routiers / 3, e_peregrinos / 1)
+    rolls:
+      # Un dado por cada 50 asaltantes, sin contar a los peregrinos. Si la muralla no está abierta, como mucho 1.5 veces los de la defensa, aunque siempre pueden tirar 3.
+      ataque:
+        name: Asaltantes
+        dice: if(muralla == 2, floor(sum(asaltantes) / 50), min(floor(sum(asaltantes) / 50), max(3, floor(1.5 * (floor(armados / 5) + floor(milicianos / 10))))))
+        difficulty: 8
+      # Uno por cada 5 soldados y otro por cada 10 milicianos, si tienen arma. La mitad si la muralla está abierta.
+      defensa:
+        name: Defensores
+        dice: floor((floor(armados / 5) + floor(milicianos / 10)) / if(muralla == 2, 2, 1))
+        difficulty: 6
+    do:
+      # Quien tiene con qué disparar, dispara. Lo que gasta vale también para los disparos de antes.
+      - let arqueros = min(arcos, flechas, tiradores)
+      - flechas -= arqueros
+      - virotes -= tiradores - arqueros
+      # Los impactos se reparten según cuántos luchan de cada grupo, y cada uno aguanta los suyos. Quien no tiene arma no lucha ni cae.
+      - let parte = armados / sum(tropas)
+      - let parte_milicia = milicianos / milicia
+      - let antes = sum(tropas) + milicia
+      - strike(20 * ataque, caballeros * parte / 5, sargentos * parte / 4, routiers * parte / 3, almogavares * parte / 3, milicia * parte_milicia / 1)
+      - strike(20 * defensa, e_caballeros / 5, e_sargentos / 4, e_routiers / 3, e_peregrinos / 1)
+      - let caidos = antes - sum(tropas) - milicia
+      - let toman = ataque > defensa or caidos >= armados + milicianos
+      - { if: not toman, do: e_gatos = 0 }
+      - if: toman and at(termenet)
+        do: torre = 0
+        say: Han tomado la torre de Termenet. Pueden atacar la muralla interior
+      - if: toman and at(ciudad) and linea == 3
+        say: Han entrado en el castillo
+      - if: toman and at(ciudad) and linea < 3
+        say: Han tomado una muralla
+      # La defensa pasa sola a la siguiente.
+      - if: toman and at(ciudad)
+        do: tomadas = linea + 1
+
+events:
+  lluvia: { name: Llueve, text: "Llueve, rellenando las reservas de agua del castillo.", do: agua = 3000 }
+  cabaret: { name: Pierre-Roger de Cabaret ataca sus caravanas, text: Pierre-Roger de Cabaret ataca las caravanas de suministros de los atacantes., rolls: { destruidas: { name: Raciones destruidas, amount: true } }, do: e_comida -= destruidas }
+  lotharingia: { name: Llegan peregrinos de Lotharingia, text: Llega un gran grupo de peregrinos de Lotharingia para hacer sus 40 días., rolls: { llegan: { name: Peregrinos que llegan, amount: true } }, do: e_peregrinos += llegan }
+  disenteria: { name: Disentería en una cisterna, text: Brote de disentería causado por agua de lluvia contaminada afectando una cisterna entera., do: agua *= 0.5 }
+
+simulate:
+  turns: 40
+  stop: linea == 4
+  chart: agua
+  actions:
+    e_onagro: { every: 6, from: 2 }
+    bombardeo: { every: 1, from: 3 }
+    e_gato: { every: 5, from: 4 }
+    zapa: { every: 5, from: 5 }
+    # Los nuestros no defienden una muralla abierta, salvo la del castillo y la de Termenet: se repliegan antes del asalto.
+    replegarse: { every: 1, in: { ciudad: muralla == 2 } }
+    # Caída la muralla exterior, van a por la torre antes que a por la siguiente.
+    asalto: { every: 4, from: 4, in: { termenet: linea >= 1, ciudad: true } }
+  results:
+    - { name: Resisten 40 días, if: linea < 4 }
+    # El día 40 si resisten, o el día en que cae la última muralla.
+    - { name: Sitiadores vivos al acabar, value: sum(enemigos) }
+    - { name: Pierden la muralla exterior, ever: linea >= 1 }
+    - { name: Llegan al castillo, ever: linea >= 3 }
+    - { name: Se quedan sin agua, ever: agua == 0 }
+    - { name: Dejan de cobrar las tropas, ever: short(denarios) > 0 }
+  adjust:
+    madera: [0, 105000]
+    reparto: { name: En la torre de Termenet, split: [tropas, milicia, armas, arcos, ballestas, flechas, virotes, comida], in: [ciudad, termenet] }
+    denarios: [0, 30000]
+    agua: [0, 3000]

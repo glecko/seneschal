@@ -269,6 +269,19 @@ kbd {
   grid-template-columns: minmax(0, 63fr) minmax(0, 37fr);
 }
 
+.screen[data-screen='minigames'] {
+  grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+}
+
+/* Nothing of its own goes beside a minigame while it is being prepared. */
+.screen[data-screen='minigames'][data-mode='plan']:has(> .desk[data-own='true']):not(:has(> .web-player)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.screen[data-screen='minigames'][data-mode='plan']:not(:has(> .web-player)) > .desk[data-own='true'] {
+  display: none;
+}
+
 .screen[data-screen='fights'] {
   grid-template-columns: minmax(0, 61fr) minmax(0, 39fr);
 }
@@ -301,6 +314,11 @@ kbd {
 /* While playing, the lower part of the desk on the scene screen, whatever is looked at above it. */
 .desk:has(> .notes) {
   grid-template-rows: minmax(0, 1fr) minmax(8rem, 28%);
+}
+
+/* Beside a minigame there is much to do above them, so they only grow while they are written. */
+.screen[data-screen='minigames'] > .desk:has(> .notes:not(:focus-within)) {
+  grid-template-rows: minmax(0, 1fr) 6.5rem;
 }
 
 .notes {
@@ -4790,6 +4808,775 @@ button.add-by-name:hover {
 
 .fights > * {
   min-width: 0;
+}
+
+/* --- Minigames --- */
+
+.minigame-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin: 0 -0.6rem 0.6rem;
+}
+
+.minigame-tabs [aria-current='true'] {
+  background: var(--raised-2);
+  color: var(--bright);
+}
+
+.minigame > header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  align-items: center;
+}
+
+.minigame > header > div {
+  flex: 1;
+  min-width: 12rem;
+}
+
+.minigame h1 {
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+
+.minigame > header p {
+  color: var(--dim);
+  font-size: 1.1rem;
+}
+
+.minigame-text {
+  min-width: 0;
+  max-width: 14rem;
+}
+
+.minigame-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minigame-group {
+  margin-top: 1.1rem;
+}
+
+.minigame-group h2,
+.minigame-values h2 {
+  margin-bottom: 0.2rem;
+  font-size: 1.3rem;
+}
+
+.minigame-group > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+  grid-auto-flow: dense;
+  gap: 0 1rem;
+  align-items: start;
+  margin: 0 -0.5rem;
+}
+
+.minigame-row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(4.4rem, auto) 4.6rem auto;
+  gap: 0.1rem 0.4rem;
+  align-items: center;
+  padding: 0.12rem 0 0.12rem 0.5rem;
+  border-radius: 6px;
+}
+
+.minigame-row:hover,
+.minigame-row:focus-within {
+  background: var(--raised);
+}
+
+/* Only the DM will ever know. The name gets the room of what is not there. */
+.minigame-row[data-private='true'] {
+  grid-template-columns: minmax(6rem, 1fr) 4.4rem auto auto;
+}
+
+/* Out of the columns, so that they stay in line. */
+.minigame-forget {
+  grid-area: 1 / 1;
+  justify-self: end;
+}
+
+.minigame-row[data-private='true'] .minigame-name {
+  color: var(--ink);
+}
+
+.minigame-name {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2rem;
+  color: var(--bright);
+  line-height: 1.15;
+  text-align: left;
+}
+
+.minigame-name:hover {
+  color: var(--link);
+}
+
+.minigame-name .resource-icon,
+.minigame-value .resource-icon {
+  color: var(--dim);
+}
+
+.minigame-name small {
+  display: block;
+  white-space: nowrap;
+}
+
+.minigame-amount,
+.minigame-row > select,
+.minigame-value > select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.12rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: var(--bright);
+  font-size: 1.12rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: right;
+}
+
+.minigame-row > select {
+  justify-content: flex-end;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+:is(.minigame-amount, .minigame-row > select):hover {
+  border-color: #4a5851;
+}
+
+output.minigame-amount {
+  pointer-events: none;
+}
+
+.minigame-amount:focus {
+  background: #0f1513;
+}
+
+.minigame-row[data-gone='true'] .minigame-amount {
+  color: var(--live);
+}
+
+.minigame-next {
+  color: var(--dim);
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+.minigame-next:empty {
+  display: none;
+}
+
+.minigame-row:not([data-private='true']) .minigame-next:empty {
+  display: block;
+}
+
+.minigame-next[data-worse='true'] {
+  color: #d6a184;
+}
+
+/* What has several ways to be shown says them below, where they fit. */
+.minigame-seen {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  padding: 0 0 0.35rem 1.6rem;
+  gap: 0.2rem 0.6rem;
+  align-items: center;
+}
+
+.minigame-seen .segmented button {
+  padding: 0 0.5rem 0.1rem;
+  font-size: 0.92rem;
+}
+
+/* The figures stay in line, with a button beside them or without. */
+.minigame-group:has(.minigame-eye) .minigame-row {
+  grid-template-columns: minmax(6rem, 1fr) minmax(4.4rem, auto) 4.6rem 1.9rem;
+}
+
+.minigame-eye {
+  grid-column: 4;
+  color: #5d685f;
+}
+
+.minigame-eye[aria-pressed='true'] {
+  color: var(--link);
+}
+
+.minigame-read {
+  display: block;
+  font-size: 1rem;
+}
+
+.minigame-signs {
+  grid-column: 1 / -1;
+  padding: 0.2rem 0.5rem 0.6rem;
+}
+
+.minigame-signs li {
+  margin-top: 0.15rem;
+  color: var(--bright);
+  line-height: 1.3;
+}
+
+.minigame-pair {
+  display: grid;
+  grid-template-columns: minmax(4.6rem, 1fr) auto auto;
+  gap: 0.1rem 0.8rem;
+  align-items: center;
+  min-height: 2.2rem;
+}
+
+.minigame-group .minigame-pair {
+  padding-left: 0.5rem;
+}
+
+.minigame-pair > span:first-child {
+  color: var(--bright);
+}
+
+.minigame-pair > :is(label, span:not(:first-child), [data-lone='true']) {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.minigame-pair > [data-lone='true'] {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+
+.minigame-pair button:hover {
+  color: var(--link);
+}
+
+.minigame-pair .minigame-amount {
+  width: 3.1rem;
+  border-color: #3a4640;
+}
+
+/* Still to be filled in. */
+.minigame-pair .minigame-amount[data-blank='true'] {
+  border-color: var(--star);
+  background: #3a3519;
+  color: var(--star);
+}
+
+.deed-tip {
+  position: fixed;
+  inset: auto;
+  width: min(25rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.9rem 1.1rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--raised-2);
+  color: var(--ink);
+  box-shadow: 0 16px 50px #000b;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.deed-tip [data-aloud='true'],
+.minigame-log q {
+  color: var(--voice);
+  font-family: var(--voice-face);
+}
+
+.deed-tip [data-aloud='true'] {
+  font-size: 1.2rem;
+}
+
+.deeds .deed-tip ul {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.deeds .deed-tip p + ul {
+  margin-top: 0.6rem;
+}
+
+.deed-tip li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6rem;
+  align-items: baseline;
+}
+
+.deed-tip b {
+  color: var(--bright);
+}
+
+.minigame-absent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 0.2rem;
+}
+
+.minigame-absent .quiet {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.92rem;
+}
+
+.minigame-improvise {
+  position: sticky;
+  z-index: 2;
+  top: -0.8rem;
+  margin: 0.6rem -1.2rem 0;
+  padding: 0.5rem 1.2rem;
+  background: var(--leaf);
+  box-shadow: inset 0 1px var(--line), inset 0 -1px var(--line);
+}
+
+.minigame-improvise form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.minigame-improvise :is(select, input:not([type='checkbox'])) {
+  min-width: 0;
+  padding: 0.2rem 0.5rem 0.25rem;
+  border: 1px solid #4a5851;
+  border-radius: 5px;
+  background: #0f1513;
+  color: var(--bright);
+}
+
+.minigame-improvise select {
+  flex: 1 1 9rem;
+  max-width: 15rem;
+}
+
+.minigame-improvise .minigame-by {
+  width: 4.5rem;
+  text-align: right;
+}
+
+.minigame-improvise .minigame-why {
+  flex: 1 1 7rem;
+}
+
+.minigame-improvise .chips {
+  margin-top: 0.4rem;
+}
+
+.happenings {
+  display: grid;
+  gap: 1rem;
+}
+
+.happening {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.7rem 0.9rem 0.8rem;
+  border-radius: 7px;
+  background: var(--raised);
+}
+
+.happening h2 {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.happening h2 .tool {
+  align-self: center;
+  margin-left: auto;
+}
+
+.happening-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  align-items: center;
+}
+
+.happening-missing {
+  color: var(--star);
+}
+
+.happening-missing[data-stops='true'] {
+  color: var(--live);
+}
+
+.happening-says {
+  color: var(--star);
+}
+
+.rolls {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.rolls:empty {
+  display: none;
+}
+
+.roll {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.1rem;
+}
+
+.roll > span:first-child {
+  color: var(--bright);
+}
+
+.roll-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  gap: 0.1rem 1.2rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.roll-players legend {
+  padding: 0 0 0.1rem;
+  color: var(--dim);
+}
+
+.roll-players legend b {
+  margin-right: 0.3rem;
+  color: var(--bright);
+  font-weight: 500;
+}
+
+.roll .toggle {
+  margin-left: -0.6rem;
+}
+
+.roll .toggle[aria-pressed='true'] {
+  background: none;
+  color: var(--bright);
+}
+
+/* It gets the keyboard on its own, so it is seen even after a click. */
+.roll .toggle:focus {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+.roll .toggle::before {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.5em;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.roll .toggle[aria-pressed='true']::before {
+  border-color: var(--link);
+  background: var(--link);
+}
+
+.die {
+  display: inline-flex;
+  flex: none;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.die input {
+  width: 2.9rem;
+  padding: 0.15rem;
+  border: 1px solid #4a5851;
+  border-radius: 5px;
+  background: #0f1513;
+  color: var(--bright);
+  font-size: 1.15rem;
+  text-align: center;
+}
+
+.happening-go .primary:disabled {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.die[data-amount='true'] input {
+  width: 5.5rem;
+}
+
+.die[data-state='empty'] input {
+  border-color: #8a7a3a;
+  border-style: dashed;
+}
+
+.die[data-state='bad'] input {
+  border-color: var(--live);
+}
+
+.deeds h3,
+.minigame-log h3,
+.minigame-habits h3 {
+  margin-bottom: 0.3rem;
+  color: var(--dim);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.deeds h4 {
+  margin: 0.7rem 0 0.3rem;
+  color: var(--dim);
+  font-size: 0.9rem;
+  font-weight: 400;
+  font-style: italic;
+}
+
+.deeds h3 + h4 {
+  margin-top: 0;
+}
+
+.deeds ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.deeds .chip {
+  padding: 0.2rem 0.6rem 0.25rem;
+}
+
+.deeds .chip:disabled {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.deed-places {
+  display: inline-flex;
+  gap: 1px;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--raised);
+  color: #d9e8df;
+}
+
+.deed-places > span {
+  padding: 0 0.6rem;
+}
+
+.deed-places .chip {
+  border-radius: 0;
+  background: var(--raised-2);
+  color: var(--link);
+}
+
+.deed-places .chip:hover {
+  background: #3a4b44;
+}
+
+.minigame-log ol {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.minigame-log li > b {
+  color: var(--bright);
+  font-weight: 500;
+}
+
+.minigame-log q {
+  display: block;
+  margin: 0.1rem 0;
+  font-size: 1.05rem;
+  quotes: none;
+}
+
+.minigame-log li > :is(span, em) {
+  display: block;
+}
+
+.minigame-log li > em {
+  color: var(--star);
+  font-style: normal;
+}
+
+.minigame-log li > span {
+  color: var(--dim);
+}
+
+.minigame-log li > span > small {
+  margin-right: 0.5rem;
+  color: var(--ink);
+}
+
+.minigame-log li > span > span:not(:last-child)::after {
+  content: ' · ';
+}
+
+.minigame-log i {
+  color: var(--star);
+}
+
+.minigame-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  align-items: center;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin-top: 0.3rem;
+  padding: 0.4rem 0;
+  background: var(--leaf);
+}
+
+.minigame-from .primary {
+  margin-left: auto;
+}
+
+.minigame-from .primary:disabled {
+  background: var(--raised-2);
+  color: var(--dim);
+}
+
+.minigame-values {
+  display: grid;
+  gap: 1.1rem;
+  margin-top: 0.8rem;
+}
+
+.minigame-values section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0 1.6rem;
+}
+
+.minigame-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 2.1rem;
+}
+
+.minigame-value[data-range='true'] {
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) 6.5rem;
+}
+
+.minigame-value > span {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.minigame-value > input[type='range'] {
+  width: 100%;
+  accent-color: var(--link);
+}
+
+.minigame-plan :is(.minigame-amount, .minigame-value > select) {
+  border-color: #3a4640;
+  background: #0f1513;
+}
+
+/* What is being tried and is not in the file. */
+.minigame-plan [data-changed] {
+  border-color: var(--star);
+  color: var(--star);
+}
+
+.minigame-outcome {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: 0.8rem;
+}
+
+.minigame-habits ul {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.minigame-habits li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.7rem;
+  align-items: center;
+  font-size: 0.95rem;
+}
+
+.minigame-habits li > span:first-child {
+  color: var(--bright);
+}
+
+.minigame-habits .minigame-amount {
+  width: 2.5rem;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.minigame-chart > div {
+  position: relative;
+  margin: 0.3rem 3.6rem 0.1rem 0;
+}
+
+.minigame-chart svg {
+  display: block;
+  width: 100%;
+  height: 8rem;
+  overflow: visible;
+  border-bottom: 1px solid var(--line);
+}
+
+.minigame-chart :is(line, polyline) {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.minigame-chart line {
+  stroke: var(--dim);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.minigame-chart polyline {
+  stroke: var(--link);
+}
+
+.minigame-chart polygon {
+  fill: #93c9b326;
+}
+
+.minigame-chart div > b {
+  position: absolute;
+  left: calc(100% + 0.4rem);
+  color: var(--bright);
+  font-weight: 500;
+  transform: translateY(-50%);
+}
+
+.minigame-chart > small {
+  display: flex;
+  justify-content: space-between;
+  margin-right: 3.6rem;
 }
 
 /* --- Images and music --- */

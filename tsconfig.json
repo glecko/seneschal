@@ -16,6 +16,6 @@
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "*.config.ts"],
+  "include": ["src", "tests", "*.config.ts"],
   "exclude": ["src/tauri"]
 }

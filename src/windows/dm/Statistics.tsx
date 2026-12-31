@@ -11,9 +11,10 @@ import { TvButton } from './Text'
 export function StatisticsScreen() {
   const { state, dispatch, say, thumbUrl } = useApp()
   const { tv } = state.live
-  const onTv = tv.statistics !== undefined && !tv.blank
+  const sent = tv.over?.kind === 'statistics' ? tv.over : undefined
+  const onTv = sent !== undefined && !tv.blank
   const choices = statisticsChoices(state)
-  const [chosen, choose] = useState<Partial<StatisticsChoice>>(tv.statistics ?? {})
+  const [chosen, choose] = useState<Partial<StatisticsChoice>>(sent ? { fight: sent.fight, perTurn: sent.perTurn } : {})
   const { perTurn = false } = chosen
   // Unless another is chosen, the last fight of the session, or the whole campaign before there is any.
   const fight = (choices.find((c) => c.fight === chosen.fight) ?? choices.findLast((c) => c.fight !== 'all') ?? choices[0])?.fight ?? 'all'

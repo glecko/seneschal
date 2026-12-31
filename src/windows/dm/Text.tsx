@@ -3,7 +3,7 @@ import type { Check } from '../../../wod_system/src/dice'
 import { parseInline, settleName, splitBlocks, type Block, type Inline } from '../../core/markdown'
 import type { Id } from '../../core/model'
 import { sluggedPowerReference } from '../../core/rules'
-import { imageOnTv } from '../../core/tvView'
+import { imageOnTv } from '../../core/tv'
 import { es } from '../../ui/strings'
 import { TextList } from '../shared/TextList'
 import { TextTable } from '../shared/TextTable'
@@ -53,7 +53,7 @@ export function Rich({ source, handlers }: { source: string; handlers: TextHandl
 }
 
 function Link({ node, source, handlers }: { node: Inline & { type: 'link' }; source: string; handlers: TextHandlers }) {
-  const { state, look, dispatch, setMode, go, mode, openFight, thumbUrl } = useApp()
+  const { state, look, dispatch, setMode, go, mode, openFight, playMinigame, thumbUrl } = useApp()
   const { kind, id, label, unsure } = node
   switch (kind) {
     case 'page':
@@ -99,6 +99,16 @@ function Link({ node, source, handlers }: { node: Inline & { type: 'link' }; sou
         </button>
       )
     }
+    case 'game': {
+      if (!state.campaign.minigames[id]) return label
+      return (
+        <button className="chip" onClick={() => playMinigame(id)}>
+          <Icon name="tower" />
+          {label}
+          {state.live.minigames[id] && <small>{es.reading.ongoing}</small>}
+        </button>
+      )
+    }
     case 'scene':
       return <SceneCard id={id} label={label} handlers={handlers} />
     case 'power': {
@@ -124,10 +134,10 @@ export function SongButton({ id, label }: { id: Id; label: string }) {
 }
 
 /** The only control that ever sends something to the TV. It looks the same everywhere. */
-export function TvButton({ on, withText = false, onClick }: { on: boolean; withText?: boolean; onClick: () => void }) {
+export function TvButton({ on, withText = false, title, onClick }: { on: boolean; withText?: boolean; title?: string; onClick: () => void }) {
   const label = on ? es.tv.onTv : es.tv.toTv
   return (
-    <button className="to-tv" data-live={on} data-text={withText} title={label} aria-label={label} onClick={onClick}>
+    <button className="to-tv" data-live={on} data-text={withText} title={title ?? label} aria-label={label} onClick={onClick}>
       <Icon name="tv" />
       {withText && label}
     </button>

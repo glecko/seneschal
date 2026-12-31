@@ -1,4 +1,6 @@
 import type { MoonPhase } from '../core/calendar'
+import type { Level, Resource } from '../core/minigames/definition'
+import type { Shown } from '../core/minigames/onTv'
 import type { Notice, TvPlayerItem, Visibility } from '../core/model'
 import type { CreationWarning } from '../../wod_system/src/creation'
 import type { Who } from '../../wod_system/src/dice'
@@ -10,6 +12,9 @@ import type { Command, Entry } from '../core/search'
 /** Every visible word of the interface. */
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`)
+/** Of the names that a turn can have. */
+const isFeminine = (name: string): boolean => /(a|noche)$/i.test(name) && !/^día$/i.test(name)
+const FIGURE = new Intl.NumberFormat('es', { maximumFractionDigits: 1 })
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const MONTHS = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
@@ -42,6 +47,8 @@ const duration = (seconds: number) => {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
 const AMOUNT = new Intl.NumberFormat('es', { maximumFractionDigits: 1 })
+
+const unitOf = ({ unit }: Pick<Resource, 'unit'>) => (unit ? ` ${unit}` : '')
 
 export const es = {
   app: 'Seneschal',
@@ -92,6 +99,91 @@ export const es = {
     missing: (name: string, traits: string[]) => `${name} no tiene ${traits.join(', ')} en su ficha: cuenta como 0`,
     unknown: (name: string, traits: string[]) => `${name} no tiene ${traits.join(', ')} en su ficha: nadie usa los poderes que lo piden`,
     uncounted: 'Qué no se cuenta',
+  },
+
+  minigames: {
+    choose: 'Empezar un minijuego',
+    none: 'Esta campaña no tiene minijuegos. Cada uno es un archivo en su carpeta «minigames».',
+    another: 'Empezar otro',
+    turn: (name: string, n: number, last?: number) => (last === undefined ? `${name} ${n}` : `${name} ${n} de ${last}`),
+    ongoing: (n: number) => `${n} en marcha`,
+    over: 'Se acabó el tiempo',
+    end: 'Terminar', ended: (title: string) => `${title}: terminado`,
+    duringFight: 'Durante un combate, la tele muestra el orden de turnos',
+    nowhere: 'General',
+    setup: 'Planning', each: (name: string) => `Cada ${name.toLowerCase()}`,
+    blank: 'Sin rellenar', blankHint: 'Los niveles y demás datos que se deciden en la mesa empiezan a 0 al jugar. Aquí solo sirven para simular.',
+    by: (r: Resource, n: number) => `${n > 0 ? '+' : '−'}${FIGURE.format(Math.abs(n))}${unitOf(r)}`,
+    next: 'Al acabar el turno',
+    about: 'Contando con tiradas normales',
+    atZero: 'A cero',
+    levels: { hidden: 'Oculto', unknown: '?', feel: 'Palabra', range: 'Aproximado', exact: 'Exacto' } satisfies Record<Level, string>,
+    seen: (name: string) => `Qué ven los jugadores de ${name}`,
+    show: 'Mostrar a los jugadores', hide: 'Ocultar a los jugadores',
+    count: 'Los jugadores no saben cuánto hay: decírselo', uncount: 'Los jugadores saben cuánto hay: volver a «?»',
+    text: (title: string) => `Abrir el texto: ${title}`,
+    value: (name: string) => `${name}: valor`,
+    signs: 'Qué se ve en la obra',
+    endOf: (name: string, n: number) => `Fin ${isFeminine(name) ? 'de la' : 'del'} ${name.toLowerCase()} ${n}`,
+    pass: (name: string, n: number) => `Pasar ${isFeminine(name) ? 'a la' : 'al'} ${name.toLowerCase()} ${n}`,
+    go: 'Aplicar', drop: 'No hacerlo',
+    unfilled: 'sin rellenar', undecided: 'Escribe cuánto',
+    missing: (n: number) => `${n === 1 ? 'Falta 1 tirada' : `Faltan ${n} tiradas`}: ${n === 1 ? 'la' : 'las'} hará la app`,
+    wrong: 'Hay una tirada imposible: corrígela para seguir',
+    dice: (n: number, difficulty: number) => (n === 0 ? 'sin dados' : difficulty ? `${n}D${difficulty}` : `${n}D10`),
+    diceHint: (n: number, difficulty: number) => (n === 0 ? 'Cuenta como un fracaso, salvo que escribas otra cosa' : difficulty ? `${plural(n, 'dado', 'dados')} a dificultad ${difficulty}: éxitos` : `Suma de ${plural(n, 'dado', 'dados')} de 10`),
+    waits: 'Se sabrá cuántos dados son cuando estén las tiradas de antes',
+    whoRolls: 'Quién tira',
+    sides: { players: 'Los nuestros', enemy: 'El enemigo', event: 'Eventos' },
+    improvise: 'Improvisar', derived: 'Sale de los demás recursos',
+    which: 'Recurso', newOne: 'Recurso nuevo…', newName: 'Nombre del recurso',
+    amount: 'Cuánto', once: 'una vez', every: (name: string) => `cada ${name.toLowerCase()}`, why: 'Por qué',
+    shown: 'a la vista',
+    add: 'Añadir',
+    everyTurn: (amount: number, resource: string, name: string) => `${signed(amount)} ${resource} cada ${name.toLowerCase()}`,
+    stop: 'Que deje de pasar', forget: (name: string) => `Quitar ${name}`,
+    log: 'Log de eventos',
+    byApp: 'tiró la app',
+    figure: (n: number) => FIGURE.format(n),
+    /** The value of a resource, as it is written in the file. */
+    valueOf: (r: Pick<Resource, 'unit' | 'steps'>, n: number) => r.steps?.[n] ?? `${FIGURE.format(n)}${unitOf(r)}`,
+    /** A figure as it was written: with thousands or decimals, and with its unit or without. */
+    read: (text: string, r?: Pick<Resource, 'unit'>): number | undefined => {
+      const unit = r?.unit ?? ''
+      const bare = text.trim().replace('−', '-')
+      const figure = (unit && bare.endsWith(unit) ? bare.slice(0, -unit.length).trim() : bare).replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')
+      return /^[+-]?\d+(\.\d+)?$/.test(figure) ? Number(figure) : undefined
+    },
+    opening: (n: number) => `${FIGURE.format(n)} al jugar`,
+    /** What players and DM read of something shown. */
+    shownAs: (shown: Shown, turn: string): string => {
+      if (shown.kind === 'unknown') return '?'
+      if (shown.kind === 'word' && shown.reserve) {
+        const reserve = es.minigames.shownAs(shown.reserve, turn)
+        return shown.reserve.kind === 'figure' ? `${shown.text} (+ ${reserve})` : `${shown.text} (reserva: ${reserve.toLowerCase()})`
+      }
+      if (shown.kind !== 'figure') return shown.text
+      const { from, to, rough, unit, measure } = shown
+      const figures = to === undefined ? `${rough ? 'más de ' : ''}${FIGURE.format(from)}` : `${FIGURE.format(from)}–${FIGURE.format(to)}`
+      const one = (to ?? from) === 1
+      const word = unit === undefined ? (measure ?? '') : unit === 'percent' ? '%' : unit === 'week' ? (one ? 'semana' : 'semanas') : unit === 'month' ? (one ? 'mes' : 'meses') : one ? turn.toLowerCase() : `${turn.toLowerCase()}s`
+      return word ? `${figures} ${word}` : figures
+    },
+    // Planning
+    title: 'Título',
+    from: 'Desde dónde', start: 'Desde el principio', now: 'Desde ahora',
+    startHint: 'Prueba lo que quieras: el archivo no cambia hasta que lo apliques.',
+    apply: 'Aplicar', discard: 'Descartar', applied: (title: string) => `${title}: cambios guardados`, inFile: (value: string) => `En el archivo: ${value}`,
+    nowHint: 'Para probar: la partida en marcha no cambia.',
+    rules: 'Las reglas se cambian en su archivo, en la carpeta «minigames» de la campaña.',
+    remove: 'Quitar minijuego',
+    key: 'Lo que más cuenta',
+    simulating: 'Cómo juega la simulación',
+    rhythm: 'cada', turns: (name: string) => `${name.toLowerCase()}s`, since: 'desde', rollers: (n: number) => (n === 1 ? 'jugador tira' : 'jugadores tiran'),
+    without: 'No cuenta los eventos, que decides tú, ni lo que improvises.',
+    runsOut: (name: string, turn: string) => `Se acaba: ${name}, hacia ${isFeminine(turn.split(' ')[0]!) ? 'la' : 'el'} ${turn.toLowerCase()}`,
+    chart: (name: string) => `${name}, turno a turno`,
+    band: 'Lo normal, y entre qué valores quedan 8 de cada 10 partidas',
   },
 
   print: {
@@ -240,7 +332,7 @@ export const es = {
   sessionTag: (n: number) => `sesión ${n}`,
   kinds: {
     session: 'Sesión', module: 'Módulo', place: 'Lugar', reference: 'Referencia', printable: 'Imprimible', npc: 'NPC', player: 'Jugador',
-    image: 'Imagen', song: 'Canción', fight: 'Combate',
+    image: 'Imagen', song: 'Canción', fight: 'Combate', game: 'Minijuego',
   } satisfies Record<Entry['kind'], string>,
 
   input: {
@@ -307,7 +399,7 @@ export const es = {
   modes: { session: 'Sesión', plan: 'Planificar' },
   screens: {
     scene: 'Escena', players: 'Jugadores', combat: 'Combate', texts: 'Textos', npcs: 'NPCs', media: 'Imagen y música',
-    calendar: 'Calendario', fights: 'Combates', statistics: 'Estadísticas',
+    calendar: 'Calendario', fights: 'Combates', statistics: 'Estadísticas', minigames: 'Minijuegos',
   },
 
   statistics: {
@@ -659,17 +751,18 @@ export const es = {
       ['E', 'Al planificar, editar el texto o el NPC'],
       ['Esc', 'Cerrar lo último abierto'],
       ['Alt ← →', 'Atrás y adelante'],
-      ['1 … 6', 'Pantallas del menú, en orden (con Ctrl, también mientras se escribe)'],
+      ['1 … 7', 'Pantallas del menú, en orden (con Ctrl, también mientras se escribe)'],
       ['Tab', 'Siguiente pantalla del menú (con Mayús, la anterior)'],
       ['↑ ↓', 'En el índice de textos, abrir el anterior o el siguiente'],
       ['Ctrl M', 'Sesión o planificar'],
-      ['Ctrl N', 'Notas de la sesión: escribir en ellas desde la escena, o leerlas al planificar'],
+      ['Ctrl N', 'Notas de la sesión: escribir en ellas al jugar, o leerlas al planificar'],
       ['Ctrl D', 'Calendario'],
-      ['T', 'A la tele, la imagen, el retrato o las estadísticas abiertas'],
+      ['T', 'A la tele, la imagen, el retrato, las estadísticas o el minijuego abiertos'],
       ['Ctrl 0', 'Tele a negro'],
       ['Ctrl P', 'Pausar la música'],
       ['Ctrl Z', 'Deshacer'],
-      ['Espacio', 'Siguiente turno'],
+      ['Espacio', 'Siguiente turno, del combate o del minijuego'],
+      ['Intro', 'En un minijuego, a la siguiente tirada sin rellenar'],
       ['S', 'Quien actúa gasta 1 de sangre (con Mayús, la recupera)'],
       ['R', 'Quien actúa gasta 1 de resolución (con Mayús, la recupera)'],
       ['↑ ↓', 'En combate, elegir combatiente'],

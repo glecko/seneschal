@@ -99,7 +99,9 @@ function patchMap(node: YamlNode, before: Fields, after: Fields, edits: { from: 
       } else if (entry.node.entries && isFields(value) && isFields(was) && defined(value).length > 0) {
         patchMap(entry.node, was, value, edits)
       } else {
-        const rows = renderEntry(key, value, indent)
+        // A map written in one line stays in it while only its values change.
+        const inLine = isFields(value) && isFields(was) && entry.to - entry.from === 1 && Object.keys(was).length > 0 && same(Object.keys(was), Object.keys(value))
+        const rows = inLine ? [`${' '.repeat(indent)}${quote(key, false)}: ${inlineValue(value)}`] : renderEntry(key, value, indent)
         if (rows.length === 1 && entry.node.comment) rows[0] += entry.node.comment
         edits.push({ from: entry.from, to: entry.to, rows })
       }

@@ -3,7 +3,7 @@ import type { Check } from '../../wod_system/src/dice'
 import type { Campaign, Id } from './model'
 import { fold, foldWithMap, isWordChar } from './text'
 
-const LINK_KINDS = ['page', 'npc', 'image', 'song', 'scene', 'fight', 'power'] as const
+const LINK_KINDS = ['page', 'npc', 'image', 'song', 'scene', 'fight', 'game', 'power'] as const
 export type LinkKind = (typeof LINK_KINDS)[number]
 
 /** A name that fits several NPCs, and where in the source it is. */

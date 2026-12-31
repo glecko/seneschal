@@ -5,30 +5,21 @@ import {
 import { breedFormKey, channelRage, lostTheWolf, regenerateGarou, SHIFT_AT_ONCE, shiftOf, woundGarou } from '../../wod_system/src/garou'
 import { addWound, healWound, type Wound } from '../../wod_system/src/health'
 import type { FormKey, PowerCost, Vitals } from '../../wod_system/src/model'
-import { powerReference, rules, type GarouPool } from '../../wod_system/src/rules'
+import { rules, type GarouPool } from '../../wod_system/src/rules'
 import { yearlyKey } from './calendar'
 import { fightStats, getActor, playerStats } from './creatures'
 import { reconcile } from './files/campaign'
+import { changeMinigame, type MinigameAction } from './minigames/play'
 import type {
-  Alert, AppState, Called, Campaign, Combat, Combatant, Fight, Id, Live, Media, Npc, Page, PageKind, Player, StatisticsChoice, TvPlayerItem, Visibility, XpAward,
+  Alert, AppState, Called, Campaign, Combat, Combatant, Fight, Id, Live, Media, Npc, Page, PageKind, Player, TvPlayerItem, Visibility, XpAward,
 } from './model'
 import { NO_TALLY, endTurn, resetStatistics, resumeTurn, tallyChange, tallyWounds } from './statistics'
+import { changeTv, showImage, withoutMinigame, withoutStatistics, type TvAction } from './tv'
 import { currentSession } from './xp'
 
-/** A power can go to the TV with the manual's text, a house rule or both. */
-const hasRuleText = (key: string) => {
-  const power = powerReference(key)?.power
-  return Boolean(power?.bookText || power?.customRules)
-}
-
 export type Action =
-  | { type: 'tv/show'; image: Id }
-  | { type: 'tv/rule'; key: string }
-  | { type: 'tv/rulePage'; key: string; page: number }
-  /** Only the figures of the players ever reach the TV. */
-  | ({ type: 'tv/statistics' } & StatisticsChoice)
-  | { type: 'tv/clear' }
-  | { type: 'tv/blank' }
+  | MinigameAction
+  | TvAction
   | { type: 'music/play'; song: Id }
   | { type: 'music/toggle' }
   | { type: 'music/stop' }
@@ -94,7 +85,7 @@ export type Action =
   | { type: 'media/create'; id: Id; title: string; url: string; tags?: string[] }
   /** Puts a tag on all of them, or takes it off. */
   | { type: 'media/tag'; media: Id[]; tag: string; on: boolean }
-  | { type: 'remove'; what: 'page' | 'npc' | 'player' | 'fight'; id: Id }
+  | { type: 'remove'; what: 'page' | 'npc' | 'player' | 'fight' | 'minigame'; id: Id }
   /** Begins to play a session: everybody has their starting resolución again. */
   | { type: 'session/play'; page: Id }
   /** Adds to what the current session gives, to everybody or to one player. */
@@ -120,7 +111,7 @@ export type RollD10 = () => number
 export type Clock = () => number
 
 const STAGE: readonly Action['type'][] = [
-  'tv/show', 'tv/rule', 'tv/rulePage', 'tv/statistics', 'tv/clear', 'tv/blank', 'music/play', 'music/toggle', 'music/stop', 'scene', 'settings/tv', 'settings/startingAbilities', 'settings/startingResolucion',
+  'tv/show', 'tv/rule', 'tv/rulePage', 'tv/statistics', 'tv/minigame', 'tv/clear', 'tv/blank', 'music/play', 'music/toggle', 'music/stop', 'scene', 'settings/tv', 'settings/startingAbilities', 'settings/startingResolucion',
 ]
 
 /** Undo never touches the TV image, the music or the settings: that could surprise the players. */
@@ -131,6 +122,9 @@ export function reduce(state: AppState, action: Action, d10: RollD10, clock: Clo
   const who = 'target' in action ? action.target : action.type === 'combat/form' ? action.combatant : undefined
   return who === undefined ? next : tallyChange(state, next, who)
 }
+
+const isMinigame = (action: Action): action is MinigameAction => action.type.startsWith('minigame/')
+const isTv = (action: Action): action is TvAction => action.type.startsWith('tv/')
 
 function change(state: AppState, action: Action, d10: RollD10, clock: Clock): AppState {
   const { campaign, live } = state
@@ -156,26 +150,11 @@ function change(state: AppState, action: Action, d10: RollD10, clock: Clock): Ap
     return { ...state, campaign: { ...campaign, xp } }
   }
 
+  if (isMinigame(action)) return changeMinigame(state, action, d10)
+
+  if (isTv(action)) return changeTv(state, action)
+
   switch (action.type) {
-    case 'tv/show':
-      return showImage(state, action.image)
-    case 'tv/rule':
-      return hasRuleText(action.key)
-        ? withLive({ tv: { image: live.tv.image, blank: false, rule: { key: action.key, page: 0 } } })
-        : state
-    case 'tv/rulePage':
-      return live.tv.rule?.key === action.key && Number.isSafeInteger(action.page) && action.page >= 0
-        ? withLive({ tv: { ...live.tv, rule: { key: action.key, page: action.page } } })
-        : state
-    case 'tv/statistics':
-      return withLive({ tv: { image: live.tv.image, blank: false, statistics: { fight: action.fight, perTurn: action.perTurn } } })
-    case 'tv/clear':
-      if (live.tv.statistics || (live.tv.rule && hasRuleText(live.tv.rule.key))) {
-        return withLive({ tv: { image: live.tv.image, blank: live.tv.blank } })
-      }
-      return combat?.image ? withCombat({ image: null }) : withLive({ tv: { image: null, blank: false } })
-    case 'tv/blank':
-      return withLive({ tv: { ...live.tv, blank: !live.tv.blank } })
     case 'music/play':
       return withLive({ music: { song: action.song, playing: true } })
     case 'music/toggle':
@@ -260,8 +239,7 @@ function change(state: AppState, action: Action, d10: RollD10, clock: Clock): Ap
       const first = order.find((t) => !isSkipped(state, ready, t.combatant)) ?? order[0]
       const begun = begins({ ...ready, current: first?.id ?? '' }, first?.combatant, 1)
       // The fight is what the players have to see now.
-      const { statistics: _, ...tv } = live.tv
-      return withLive({ tv, combat: first ? regenerate(state, begun, first.combatant) : begun })
+      return withLive({ tv: withoutStatistics(live.tv), combat: first ? regenerate(state, begun, first.combatant) : begun })
     }
     case 'combat/next':
       return combat ? withLive({ combat: step(state, combat, 1, clock()) }) : state
@@ -471,6 +449,12 @@ function change(state: AppState, action: Action, d10: RollD10, clock: Clock): Ap
           return reconcile(withCampaign({ players: campaign.players.filter((p) => p.id !== id) }))
         case 'fight':
           return withCampaign({ fights: without(campaign.fights) })
+        case 'minigame': {
+          return {
+            campaign: { ...campaign, minigames: without(campaign.minigames) },
+            live: { ...live, minigames: without(live.minigames), tv: withoutMinigame(live.tv, id) },
+          }
+        }
       }
     }
     case 'session/play': {
@@ -562,14 +546,6 @@ function hiddenWith(before: string[] | undefined, { power, visible }: { power: s
 }
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
-
-function showImage(state: AppState, image: Id): AppState {
-  const { live } = state
-  const tv = { image: live.tv.image, blank: false }
-  return live.combat?.phase === 'running'
-    ? { ...state, live: { ...live, tv, combat: { ...live.combat, image } } }
-    : { ...state, live: { ...live, tv: { ...tv, image } } }
-}
 
 function changeVitals(state: AppState, id: Id, change: (v: Vitals, boxes: number) => Partial<Vitals>): AppState {
   const actor = getActor(state, id)

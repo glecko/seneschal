@@ -3,7 +3,7 @@ import { isVideo, mediaWords, parseTime, startOf, timeText, youtubeOf } from '..
 import { PAGE_KINDS, type Id, type Media } from '../../core/model'
 import { sessionMedia } from '../../core/search'
 import { fuzzyScore } from '../../core/text'
-import { imageOnTv } from '../../core/tvView'
+import { imageOnTv } from '../../core/tv'
 import { es } from '../../ui/strings'
 import { useApp } from './app'
 import { AddByName, Chips, Field, FileButton, MEDIA_FILES, TextField, dropFiles, useAddMedia, type Option } from './Fields'

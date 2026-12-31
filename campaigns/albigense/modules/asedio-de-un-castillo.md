@@ -14,6 +14,11 @@ Escenario ideal: Los jugadores defienden un señorío suyo propio.
 
 Forzar que el asedio tenga éxito (y los jugadores pierdan el señorío) puede ser un “hook” hacia la historia principal, pues ahora los jugadores necesitan recuperar el señorío.
 
+## Imágenes
+
+- [Minerve](image:img-minerve), y su [escudo](image:img-escudo-de-minerve)
+- [Termes](image:img-termes), y [desde el aire](image:img-termes-desde-el-aire)
+
 ## Datos
 
 (\*) Todos estos datos asumen que los atacantes son los cruzados (más probable). Si es al revés, habrá que hacer cambios a las composiciones (peregrinos del lado cruzado, invertir los ingenieros de asedio).
@@ -50,9 +55,9 @@ Los jugadores tendrán 3-4 días de aviso para prepararse para el asedio.
 - **Armas cuerpo a cuerpo:** Inicialmente solo disponen las personales de los caballeros, sargentos y routiers. Los milicianos tienen algún tipo de herramienta que se puede usar como arma (e.g. cuchillo de cocina).
 - **Armaduras:** Inicialmente solo disponen las personales de los caballeros, sargentos y routiers neerlandeses.
 - **Arcos y ballestas:** Todos los routiers neerlandeses tienen una ballesta personal. Aparte, hay 5 más aportadas por caballeros/sargentos. Los arcos son más comunes, hay unos 50 en total (30 de guerra, 20 de caza aportados por milicianos).
-- **Flechas:** Disponen de los materiales para hacer flechas / virotes para que los 50 arcos / 30 ballestas disparen durante 3 asaltos.
+- **Flechas:** Disponen de los materiales para hacer flechas / virotes para que los 50 arcos / 35 ballestas disparen durante 3 asaltos.
 - **Clavos, herramientas:** ?
-- **Madera:** Inicialmente, hay madera para calentar la ciudad durante 5 días (o construir 5 máquinas de asedio).
+- **Madera:** Inicialmente, hay madera para calentar la ciudad durante 10 días (o construir 10 máquinas de asedio).
 
 ## Eventos
 
@@ -97,18 +102,18 @@ Si sobrevive, al día siguiente será homenajeado a la vista de todo el castillo
 
 ## Mechanics
 
-Ver tabla de tracking en [Encounter Balancing](page:asedio-de-un-castillo).
+Jugarlo: [Asedio de Minerva](game:asedio-de-minerva)
 
 ### Antes del asedio
 
 Los PJs tienen 4 días de preparación, que pueden dedicar a:
 
 1. **Recaudar impuestos:** Astucia + Senescal D6. 1 éxito = 1000 denarios.
-2. **Recolectar materiales para flechas / virotes:** Int + Senescal D6. 1 éxito = 80 flechas o virotes (repartir como se quiera).
-3. **Recolectar madera:** Int + Senescal D6. 1 éxito = 3 de madera.
+2. **Recolectar materiales para flechas / virotes:** Inteligencia + Senescal D6. 1 éxito = 80 flechas o virotes (repartir como se quiera).
+3. **Recolectar madera:** Inteligencia + Senescal D6. 1 éxito = 15000kg de madera (5 onagros)
 4. **Recolectar comida:** Astucia + Senescal D6. 1 éxito = 2000 raciones.
-5. **Llenar cisternas:** Int + Senescal D6. 1 éxito = 800 galones de agua. La capacidad máxima de las cisternas es de 2000 (1000 cada una).
-6. **Recolectar materiales para armas / arcos / ballestas:** Int + Senescal D6. 1 éxito = 10 armas. Repartir como se quiera.
+5. **Llenar cisternas:** Inteligencia + Senescal D6. 1 éxito = 800 galones de agua. La capacidad máxima de las cisternas es de 3000 (1500 cada una).
+6. **Recolectar materiales para armas / arcos / ballestas:** Inteligencia + Senescal D6. 1 éxito = 10 armas. Repartir como se quiera.
 7. **Construir onagros:** Se pueden construir durante el asedio, pero se pueden dejar construidos con antelación. Sobre todo para la torre de Termenet, a la que no se podrán mover onagros cuando empiece el asedio. Sin tirada.
 8. **Otros?** Dejar que los jugadores sugieran otras actividades de preparación.
 
@@ -116,102 +121,19 @@ Los PJs tienen 4 días de preparación, que pueden dedicar a:
 
 Trackear el estado de los diferentes recursos. Durante el día, pueden ocurrir uno de los siguientes eventos:
 
-- **Sapping:** Consume 1 Cat, mueren 2xD10 routiers & 4xD10 pilgrims, tira 1xD10 a D5, para causar 1 nivel de daño a la pared relevante.
-- **Bombardeo:** Cada onager tira 1xD10 a D8. Si hay al menos 1 éxito, causan 1 nivel de daño a la pared relevante.
-  - **Counter-bombardeo:** Cada onager tira 1xD10 a D9. Cada éxito destruye un onager enemigo.
-- **Asalto:** Los attackers atacan solo con caballeros/sargentos/routiers. Por cada 50 atacantes, tiran 1xD10 D7. Cada impacto mata a 10 soldados (routiers → sargeants → knights). Si los atacantes sacan más (estricto) éxitos que los defensores, capturan la zona. Los defensores tiran según el estado de la pared asaltada:
-  - *Intact/Damaged:* 1xD10 por cada 10 defensores.
-  - *Breached:* 1xD10 por cada 20 defensores.
-  - Limite: Los atacantes pueden tirar máximo 1.5x los dados de los defensores.
+**Reglas generales de impactos:** Cada éxito en las tiradas de uso de armas en los eventos de asedio causa 20 impactos al lado enemigo. Se consumen (weighted segun la proporcion de unidades de cada grupo en el asalto) 5 impactos para matar a un caballero, 4 para matar a un sargento, 3 para matar a un routier o 1 para matar a 1 peregrino/miliciano.
+
+ **Sapping:** Consume todos los Cats que se utilicen, por cada Cat los atacantes tiran 1xD10 a D6. Si sacan al menos 1 exito causan 1 nivel de daño a la pared relevante. Los defensores (que tengan arco o ballesta y 1 de munición relevante) disparan 1xD10 a D8 por cada  10 unidades que hay en la muralla, que causan impactos. En este evento solo participan (y mueren) peregrinos y routiers. Consume 1 de munición por cada defensor que dispara.
+
+**Bombardeo:** Cada onager tira 1xD10 a D8. Si hay al menos 1 éxito, causan 1 nivel de daño a la pared relevante.
+- **Counter-bombardeo:** Cada onager tira 1xD10 a D9. Cada éxito destruye un onager enemigo.
+
+**Asalto:** Tiene 2 fases: Approach (cuando los atacantes se acercan a las murallas mientras les disparan flechas) y combate (la melee de subir las escaleras y combatir en los muros). Para el approach:
+- Los defensores (que tengan arco o ballesta y 1 de munición relevante) disparan 1xD10 a D6 por cada 10 unidades que hay en la muralla. Causan impactos y las bajas se aplican antes del combate. Por cada Cat que usen los atacantes (que se consume si no capturan la muralla en este asalto) 2 de estos dados se tiran a D8 instead.
+Para el combate, tanto attackers como defenders tiran dados que causan impactos:
+- *Attackers:* Tiran a D8. Por cada 50 caballeros/sargentos/routiers, tiran 1xD10. Los peregrinos no suman dados, solo sirven para absorber bajas.
+- *Defenders:* Tiran a D6. Por cada 5 caballeros/sargentos/routiers, tiran 1xD10. Por cada 10 milicianos, tiran 1xD10. Solo participan defensores que tengan arma (cuerpo a cuerpo o a distancia con munición). Si la muralla que se esta defendiendo esta breached, tiran la mitad de dados. Consume 1 de munición (incluye los disparos del approach) por cada defensor que usa arma a distancia.
+- Limite: Si la muralla no esta breached, los atacantes pueden tirar máximo 1.5x los dados de los defensores, con un mínimo de 3.
+Si los atacantes sacan más (estricto) éxitos que los defensores en el combate, o los defensores que participaban se reducen a 0, los atacantes capturan la zona.
 
 Durante la noche, no hay mecánicas muy estrictas. Hay acciones ofensivas de los cainitas enemigos, y pueden realizar acciones defensivas (e.g. sorties).
-
-## Defensores
-
-|   |   |   |   |   |   |
-| --- | --- | --- | --- | --- | --- |
-| City |  |  | Termenet |  |  |
-| Civilians | 350 |  | Knights | 0 |  |
-| Civilian militia | 150 |  | Sargeants | 0 |  |
-| Knights | 20 |  | Routiers (netherlands) | 0 |  |
-| Sargeants | 40 |  | Routiers (catalan) | 0 |  |
-| Routiers (netherlands) | 30 |  | Total people | 0 |  |
-| Routiers (catalan) | 20 |  |  |  |  |
-| Total people | 610 |  |  |  |  |
-| Water | 1800 | gallons (1 pax/day) | Termenet grants access to the river. While it is in defender's hands, they can get water from the river and the tower covers them. |  |  |
-| Next day Water | 1190 | (after Termenet loss) |  |  |  |
-| Food | 50000 | day / person rations | Food | 0 | day / person rations |
-| Next day Food | 49390 |  | Next day Food | 0 | # siege engines |
-| Wood | 5 | # siege engines |  |  |  |
-|  |  | -1 / day for all fireplaces |  |  |  |
-| Denars | 9000 |  |  |  |  |
-| Salaries total | 690 |  |  |  |  |
-| Next day Denars | 8310 |  |  |  |  |
-| Melee weapons | 110 |  | Melee weapons | 0 |  |
-| Bows | 50 |  | Bows | 0 |  |
-| Crossbows | 30 |  | Crossbows | 0 |  |
-| Onagers | 0 |  | Onagers | 0 |  |
-| (Only consumed during sappers / assaults) |  |  | (Only consumed during sappers / assaults) |  |  |
-| Arrows | 150 | bags (bow / day ammo) | Arrows | 0 | bags (bow / day ammo) |
-| Next Arrows | 100 |  | Next Arrows | 0 |  |
-| Bolts | 90 | bags (bow / day ammo) | Bolts | 0 | bags (bow / day ammo) |
-| Next Bolts | 60 |  | Next Bolts | 0 |  |
-| Outer wall | Intact |  | Wall | Intact |  |
-| Middle wall | Intact |  | When lost, enemies get access directly to inner wall, bypassing outer/middle. |  |  |
-| Inner wall | Intact |  |  |  |  |
-| Castle wall | Intact |  |  |  |  |
-
-```
-Total people = SUM(«Knights … Routiers (catalan)»)
-Total people = SUM(«Civilians … Routiers (catalan)»)
-Next day Water = «Water»-«Total people»
-Next day Food = «Food»-«Total people»
-Next day Food = «Food»-«Total people»
-Salaries total = «Knights»*«Knight»+«Sargeants»*«Sargeant»+«Routiers (netherlands)»*«Routier»+«Routiers (catalan)»*«Routier»
-Next day Denars = «Denars»-«Salaries total»
-Next Arrows = «Arrows»-MIN(«Bows»,SUM(«Knights … Routiers (catalan)»))
-Next Arrows = «Arrows»-MIN(«Bows»,SUM(«Knights … Routiers (catalan)»))
-Next Bolts = «Bolts»-MIN(«Crossbows»,SUM(«Knights … Routiers (catalan)»))
-Next Bolts = «Bolts»-MIN(«Crossbows»,SUM(«Knights … Routiers (catalan)»))
-```
-
-## Salarios
-
-|   |   |
-| --- | --- |
-| Salaries |  |
-| Knight | 8 |
-| Sargeant | 7 |
-| Routier | 5 |
-
-## Atacantes
-
-|   |   |   |
-| --- | --- | --- |
-| City |  |  |
-| Category | Count | Next day |
-| Knights | 150 | 147 |
-| Sargeants | 300 | 294 |
-| Routiers | 250 | 245 |
-| Pilgrims | 800 | 784 |
-| Total people | 1500 |  |
-| Food | 20000 | day / person rations |
-| Next day Food | 18500 |  |
-| Attrition rate | 0.02 |  |
-| Onagers | 0 |  |
-| Cats (city) | 0 |  |
-| Cats (Termenet) | 0 |  |
-
-```
-Knights = CEILING(«Knights»*(1-«Attrition rate»),1)
-Sargeants = CEILING(«Sargeants»*(1-«Attrition rate»),1)
-Routiers = CEILING(«Routiers»*(1-«Attrition rate»),1)
-Pilgrims = CEILING(«Pilgrims»*(1-«Attrition rate»),1)
-Total people = SUM(«Knights … Pilgrims»)
-Next day Food = «Food»-«Total people»-«Total people»
-```
-
-## Imágenes
-
-- [Minerve](image:img-minerve), y su [escudo](image:img-escudo-de-minerve)
-- [Termes](image:img-termes), y [desde el aire](image:img-termes-desde-el-aire)

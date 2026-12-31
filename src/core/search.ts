@@ -7,7 +7,7 @@ import type { Action } from './reducer'
 import { fold, fuzzyScore, slug, unique } from './text'
 
 export interface Entry {
-  kind: PageKind | 'npc' | 'player' | 'image' | 'song' | 'fight'
+  kind: PageKind | 'npc' | 'player' | 'image' | 'song' | 'fight' | 'game'
   id: Id
   title: string
 }
@@ -28,11 +28,11 @@ export interface InputResult {
   entries: Entry[]
 }
 
-const PRIORITY: Entry['kind'][] = ['npc', 'player', 'session', 'module', 'place', 'reference', 'fight', 'printable', 'image', 'song']
+const PRIORITY: Entry['kind'][] = ['npc', 'player', 'session', 'module', 'place', 'reference', 'fight', 'game', 'printable', 'image', 'song']
 
 /** A readable id that nothing in the campaign has, because links are written with it. */
-export const newId = ({ pages, npcs, fights, media, players }: AppState['campaign'], name: string): Id =>
-  unique(slug(name), (id) => [pages, npcs, fights, media].some((all) => id in all) || players.some((p) => p.id === id))
+export const newId = ({ pages, npcs, fights, minigames, media, players }: AppState['campaign'], name: string): Id =>
+  unique(slug(name), (id) => [pages, npcs, fights, minigames, media].some((all) => id in all) || players.some((p) => p.id === id))
 
 export function allEntries({ campaign }: AppState): Entry[] {
   // A portrait is reached through its owner, so listing it again would only be noise.
@@ -42,6 +42,7 @@ export function allEntries({ campaign }: AppState): Entry[] {
     ...campaign.players.map((p) => ({ kind: 'player' as const, id: p.id, title: p.name })),
     ...Object.values(campaign.pages).map((p) => ({ kind: p.kind, id: p.id, title: p.title })),
     ...Object.values(campaign.fights).map((f) => ({ kind: 'fight' as const, id: f.id, title: f.title })),
+    ...Object.values(campaign.minigames).map((m) => ({ kind: 'game' as const, id: m.id, title: m.title })),
     ...Object.values(campaign.media).filter((m) => !portraits.has(m.id)).map((m) => ({ kind: m.kind, id: m.id, title: m.title })),
   ]
 }

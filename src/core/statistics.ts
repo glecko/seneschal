@@ -2,6 +2,7 @@ import { trackOf } from '../../wod_system/src/creatures'
 import { leastSevere, type Wound } from '../../wod_system/src/health'
 import { actingIn, getActor, type Actor } from './creatures'
 import type { AppState, Combat, Combatant, Fought, Id, StatisticsChoice, Tally } from './model'
+import { withoutStatistics } from './tv'
 import { currentSession } from './xp'
 
 export const NO_TALLY: Tally = { times: [], blood: 0, dealt: 0, taken: 0, letargo: 0 }
@@ -73,10 +74,9 @@ export function tallyChange(before: AppState, after: AppState, id: Id): AppState
 
 /** Everybody starts again from nothing, also in the fight going on. */
 export function resetStatistics({ campaign, live }: AppState): AppState {
-  const { statistics: _, ...tv } = live.tv
   const { combat } = live
   const tallies = Object.fromEntries(Object.keys(combat?.tallies ?? {}).map((ref) => [ref, NO_TALLY]))
-  return { campaign: { ...campaign, fought: [] }, live: { ...live, tv, combat: combat && { ...combat, tallies } } }
+  return { campaign: { ...campaign, fought: [] }, live: { ...live, tv: withoutStatistics(live.tv), combat: combat && { ...combat, tallies } } }
 }
 
 // --- Showing --------------------------------------------------------------------------------------

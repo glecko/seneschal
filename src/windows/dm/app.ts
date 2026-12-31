@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getActor } from '../../core/creatures'
 import { createNameFinder, type NameFinder } from '../../core/markdown'
 import { MEDIA, sameAddress, youtubeOf } from '../../core/media'
+import type { Change } from '../../core/minigames/play'
 import type { AppState, Id, PageKind } from '../../core/model'
 import type { Action } from '../../core/reducer'
 import { newId } from '../../core/search'
@@ -14,12 +15,12 @@ export type Mode = 'session' | 'plan'
 
 /** What `editing` holds while the notes of a session are written. */
 export const notesKey = (session: Id): string => `notes:${session}`
-export type Screen = 'scene' | 'players' | 'combat' | 'texts' | 'npcs' | 'media' | 'calendar' | 'fights' | 'statistics'
+export type Screen = 'scene' | 'players' | 'combat' | 'texts' | 'npcs' | 'media' | 'calendar' | 'fights' | 'statistics' | 'minigames'
 
 /** The menu of each mode. The first screen is the one with the text. */
 export const SCREENS: Record<Mode, Screen[]> = {
-  session: ['scene', 'players', 'combat', 'statistics'],
-  plan: ['texts', 'npcs', 'media', 'calendar', 'players', 'fights'],
+  session: ['scene', 'players', 'combat', 'statistics', 'minigames'],
+  plan: ['texts', 'npcs', 'media', 'calendar', 'players', 'fights', 'minigames'],
 }
 
 /** Something looked up on the right while the rest stays where it was. */
@@ -98,6 +99,15 @@ export interface App {
   fight: Id
   openFight(fight: Id): void
 
+  /** The minigame being played or prepared, once one is chosen. Null while another one to start is. */
+  minigame: Id | null | undefined
+  chooseMinigame(minigame: Id | null): void
+  /** What is being tried in each minigame while planning. It only reaches its file when it is applied. */
+  drafts: Record<Id, readonly Change[]>
+  keepDraft(minigame: Id, changes: readonly Change[]): void
+  /** Starts it, or goes back to it. While planning, one that has not started opens to be prepared. */
+  playMinigame(minigame: Id): void
+
   /** While planning, a session shows what happened at the table instead of what was prepared. */
   notes: boolean
   readNotes(on: boolean): void
@@ -114,7 +124,7 @@ export interface App {
     /** A song that is on the web. It is there once its title is known; if nobody tells it, it goes by its address. The tag is what it belongs to. */
     song(url: string, tag?: string): { id: Id; title: Promise<string> }
   }
-  remove(what: 'page' | 'npc' | 'player' | 'fight', id: Id, name: string): void
+  remove(what: 'page' | 'npc' | 'player' | 'fight' | 'minigame', id: Id, name: string): void
 
   toast: { text: string; undoable: boolean } | null
   say(text: string, undoable?: boolean): void
@@ -161,6 +171,8 @@ export function useCreateApp(snapshot: OpenSnapshot): App {
   const [selected, select] = useState<Id | null>(null)
   const [chosenFight, setFight] = useState<Id>()
   const fight = campaign.fights[chosenFight ?? '']?.id ?? Object.keys(campaign.fights)[0] ?? ''
+  const [minigame, chooseMinigame] = useState<Id | null>()
+  const [drafts, setDrafts] = useState<App['drafts']>({})
   const [editing, edit] = useState<Id | null>(null)
   const [notes, readNotes] = useState(false)
   // An NPC is edited where it was opened: once something else is shown there, or elsewhere, it opens again as a card.
@@ -321,6 +333,16 @@ export function useCreateApp(snapshot: OpenSnapshot): App {
       setFight(id)
       setLooks(() => [], 'fights')
       go('fights')
+    },
+    minigame, chooseMinigame, drafts,
+    keepDraft: (id, changes) => setDrafts((old) => ({ ...old, [id]: changes })),
+    playMinigame: (id) => {
+      if (!campaign.minigames[id]) return say(es.missing)
+      chooseMinigame(id)
+      setLooks(() => [], 'minigames')
+      if (mode === 'plan' && !live.minigames[id]) return go('minigames')
+      if (!live.minigames[id]) dispatch({ type: 'minigame/start', minigame: id })
+      show('minigames', 'session', mode === 'session' ? screen : null)
     },
     notes,
     readNotes: (on) => {

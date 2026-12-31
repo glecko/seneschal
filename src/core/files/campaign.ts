@@ -9,11 +9,14 @@ import { fightStats, playerStats } from '../creatures'
 import {
   TV_PLAYER_ITEMS,
   type AppState, type Called, type Campaign, type CampaignForm, type Combat, type Combatant, type Expense, type Fight, type Fought, type Grant, type Id, type Live,
-  type Media, type Npc, type Page, type Player, type Settings, type Tally, type Turn, type Visibility, type XpAward,
+  type Media, type Minigame, type Npc, type Page, type Player, type RunningMinigame, type Settings, type Tally, type Turn, type Visibility, type XpAward,
 } from '../model'
+import { LEVELS } from '../minigames/definition'
+import { readGame } from '../minigames/read'
 import { PRINT_TYPES, type PrintSettings } from '../print'
 import { imageOf, summonPortrait } from '../summons'
 import { slug, unique } from '../text'
+import { readWho } from './aside'
 import { YamlError, isFields, parseYaml, patchYaml, renderYaml, same, type Fields, type Value } from './yaml'
 
 /**
@@ -36,7 +39,7 @@ export interface Problem {
   detail?: string
 }
 
-/** Where each page, NPC, player and fight lives, by "page:id" and so on. */
+/** Where each page, NPC, player, fight and minigame lives, by "page:id" and so on. */
 export type Paths = ReadonlyMap<string, string>
 
 export interface Read {
@@ -56,7 +59,7 @@ const SINGLE = [CAMPAIGN, STATE, CALENDAR, XP, MEDIA, STATISTICS]
 const IMAGES = /\.(jpe?g|png|webp|gif|avif|bmp|svg|mp4)$/i
 const SONGS = /\.(mp3|ogg|oga|opus|m4a|aac|wav|flac)$/i
 
-type FileKind = Page['kind'] | 'notes' | 'npc' | 'creature' | 'player' | 'fight'
+type FileKind = Page['kind'] | 'notes' | 'npc' | 'creature' | 'player' | 'fight' | 'minigame'
 const FOLDERS: [RegExp, FileKind][] = [
   [/^sessions\/.+\.md$/, 'session'],
   [/^notes\/.+\.md$/, 'notes'],
@@ -68,6 +71,7 @@ const FOLDERS: [RegExp, FileKind][] = [
   [/^creatures\/.+\.md$/, 'creature'],
   [/^players\/.+\.md$/, 'player'],
   [/^encounters\/.+\.ya?ml$/, 'fight'],
+  [/^minigames\/.+\.ya?ml$/, 'minigame'],
 ]
 const kindOf = (path: string): FileKind | undefined => FOLDERS.find(([pattern]) => pattern.test(path))?.[1]
 
@@ -266,6 +270,14 @@ const writeFight = ({ id, title, enemies }: Fight): Doc => ({
   },
 })
 
+/** Its rules are read here only to complain of what is wrong in them. */
+function readMinigame(id: Id, title: string, { data }: Doc): Minigame {
+  readGame(id, title, data)
+  return { id, title, data }
+}
+
+const writeMinigame = ({ id, title, data }: Minigame): Doc => ({ data: { id, title, ...data } })
+
 const readPrint = (r: Reader): PrintSettings =>
   compact({
     type: r.oneOf('type', PRINT_TYPES), font: r.text('font'), textSize: r.number('textSize'), background: r.text('background'),
@@ -429,6 +441,9 @@ const writeVitals = ({ wounds, blood, resolucion, rage, gnosis, fallen, channell
     aggravatedHealed: aggravatedHealed === undefined ? undefined : dateText(aggravatedHealed),
   }) as Fields
 
+/** Of a game being played, all but what `aside.ts` keeps. */
+const writeRunning = ({ open: _, log: __, sheet: { who }, ...running }: RunningMinigame) => ({ ...running, sheet: { who } })
+
 const writeState = ({ campaign, live }: AppState): Doc => ({
   data: {
     session: campaign.currentSession,
@@ -440,6 +455,8 @@ const writeState = ({ campaign, live }: AppState): Doc => ({
       ...live.combat,
       combatants: Object.fromEntries(Object.entries(live.combat.combatants).map(([id, c]) => [id, { ...c, ...(c.vitals ? { vitals: writeVitals(c.vitals) } : {}) }])),
     })) as Fields),
+    // Null and not left out: what is left out stays in the file as it was.
+    minigames: Object.keys(live.minigames).length > 0 ? (JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(live.minigames).map(([id, running]) => [id, writeRunning(running)])))) as Fields) : null,
   },
 })
 
@@ -482,6 +499,22 @@ function readCombat(r: Reader, campaign: Campaign): Combat {
   }
 }
 
+const readRunning = (r: Reader): RunningMinigame => ({
+  turn: r.number('turn') ?? 1,
+  values: r.numbers('values'),
+  ...('blank' in r.data && { blank: r.texts('blank') }),
+  levels: Object.fromEntries(Object.entries(r.fields('levels')).flatMap(([id, level]) => (LEVELS.some((l) => l === level) ? [[id, level as (typeof LEVELS)[number]]] : []))),
+  every: r.items('every').map((e) => compact({ id: e.text('id') ?? '', resource: e.text('resource') ?? '', amount: e.number('amount') ?? 0, why: e.text('why') })),
+  invented: Object.fromEntries(Object.keys(r.fields('invented')).map((id) => {
+    const own = r.inside('invented').inside(id)
+    return [id, { name: own.text('name') ?? '', shown: own.flag('shown') ?? false }]
+  })),
+  sheet: { who: readWho(r.inside('sheet')), dice: {} },
+  open: [],
+  log: [],
+  nextId: r.number('nextId') ?? 1,
+})
+
 /** Takes away whatever points at something that is no longer in the campaign. */
 export function reconcile({ campaign, live }: AppState): AppState {
   const { pages, players, npcs, media } = campaign
@@ -506,7 +539,7 @@ export function reconcile({ campaign, live }: AppState): AppState {
   }
   return {
     campaign: { ...campaign, currentSession },
-    live: { ...live, party, combat, tv: { ...live.tv, image: image(live.tv.image) }, music: song ? live.music : { song: null, playing: false } },
+    live: { ...live, party, combat, tv: { ...live.tv, image: image(live.tv.image), ...(live.tv.minigame && { minigame: { ...live.tv.minigame, image: image(live.tv.minigame.image) } }) }, music: song ? live.music : { song: null, playing: false } },
   }
 }
 
@@ -543,6 +576,7 @@ export function readCampaign(texts: ReadonlyMap<string, string>, mediaFiles: rea
   const npcs: Record<Id, Npc> = {}
   const players: Player[] = []
   const fights: Record<Id, Fight> = {}
+  const minigames: Record<Id, Minigame> = {}
   /** By session, which may come later. */
   const notes: Record<Id, string> = {}
 
@@ -550,7 +584,7 @@ export function readCampaign(texts: ReadonlyMap<string, string>, mediaFiles: rea
     const kind = kindOf(path)
     if (!kind) continue
     open(path, (doc) => {
-      const group = kind === 'npc' || kind === 'creature' ? 'npc' : kind === 'player' || kind === 'fight' || kind === 'notes' ? kind : 'page'
+      const group = kind === 'npc' || kind === 'creature' ? 'npc' : kind === 'player' || kind === 'fight' || kind === 'minigame' || kind === 'notes' ? kind : 'page'
       const r = new Reader(doc.data)
       const id = (kind === 'notes' ? r.text('session') : r.text('id')) ?? slug(titleOf(path))
       const name = r.text('name') ?? r.text('title') ?? titleOf(path)
@@ -560,6 +594,7 @@ export function readCampaign(texts: ReadonlyMap<string, string>, mediaFiles: rea
       if (group === 'npc') npcs[id] = readNpc(id, r.text('name') ?? titleOf(path), kind, doc)
       else if (group === 'player') players.push(readPlayer(id, name, doc))
       else if (group === 'fight') fights[id] = readFight(id, name, doc)
+      else if (group === 'minigame') minigames[id] = readMinigame(id, name, doc)
       else if (group === 'notes') notes[id] = doc.body ?? ''
       else {
         const page: Page = { id, kind: kind as Page['kind'], title: r.text('title') ?? titleOf(path), body: doc.body ?? '' }
@@ -579,7 +614,7 @@ export function readCampaign(texts: ReadonlyMap<string, string>, mediaFiles: rea
   const campaign: Campaign = {
     name, currentSession: '', pages, npcs: withSummons(npcs),
     players: players.sort((a, b) => seat(a) - seat(b) || a.name.localeCompare(b.name, 'es')),
-    media, fights,
+    media, fights, minigames,
     xp: open(XP, (d) => readXp(d.data)) ?? [],
     fought: open(STATISTICS, (d) => readFought(d.data)) ?? [],
   }
@@ -594,6 +629,7 @@ export function readCampaign(texts: ReadonlyMap<string, string>, mediaFiles: rea
       image: r.text('image') ?? null,
       song: r.text('song') ?? null,
       combat: r.data['combat'] ? readCombat(r.inside('combat'), campaign) : null,
+      minigames: Object.fromEntries(Object.keys(r.fields('minigames')).map((id) => [id, readRunning(r.inside('minigames').inside(id))])),
     }
   })
   const live: Live = {
@@ -601,6 +637,7 @@ export function readCampaign(texts: ReadonlyMap<string, string>, mediaFiles: rea
     tv: { image: saved?.image ?? null, blank: false },
     music: { song: saved?.song ?? null, playing: false },
     combat: saved?.combat ?? null,
+    minigames: saved?.minigames ?? {},
     calendar: { ...calendar, today: saved?.today ?? calendar.startDay },
     settings,
   }
@@ -629,6 +666,7 @@ export function assignPaths({ campaign }: AppState, known: Paths, taken: Iterabl
   for (const npc of ownNpcs(campaign)) give(`npc:${npc.id}`, `${npc.kind === 'otro' ? 'creatures' : 'npcs'}/${slug(npc.name)}`)
   for (const player of campaign.players) give(`player:${player.id}`, `players/${slug(player.name)}`)
   for (const fight of Object.values(campaign.fights)) give(`fight:${fight.id}`, `encounters/${slug(fight.title)}`, '.yaml')
+  for (const minigame of Object.values(campaign.minigames)) give(`minigame:${minigame.id}`, `minigames/${slug(minigame.title)}`, '.yaml')
   return paths
 }
 
@@ -663,6 +701,7 @@ export function writeCampaign(state: AppState, paths: Paths): Map<string, Doc> {
   for (const npc of ownNpcs(campaign)) add(`npc:${npc.id}`, once(npc, writeNpc))
   for (const player of campaign.players) add(`player:${player.id}`, once(player, writePlayer))
   for (const fight of Object.values(campaign.fights)) add(`fight:${fight.id}`, once(fight, writeFight))
+  for (const minigame of Object.values(campaign.minigames)) add(`minigame:${minigame.id}`, once(minigame, writeMinigame))
   return docs
 }
 
@@ -698,10 +737,10 @@ export const emptyCampaign = (name: string, firstSession: string): AppState => (
   campaign: {
     name, currentSession: 'sesion-1',
     pages: { 'sesion-1': { id: 'sesion-1', kind: 'session', number: 1, title: firstSession, body: '' } },
-    npcs: {}, players: [], media: {}, fights: {}, xp: [], fought: [],
+    npcs: {}, players: [], media: {}, fights: {}, minigames: {}, xp: [], fought: [],
   },
   live: {
-    party: {}, tv: { image: null, blank: false }, music: { song: null, playing: false }, combat: null,
+    party: {}, tv: { image: null, blank: false }, music: { song: null, playing: false }, combat: null, minigames: {},
     calendar: { today: DAY_ONE, startDay: DAY_ONE, newMoon: DAY_ONE, sentences: {}, festivities: {} },
     settings: readSettings({}).settings,
   },

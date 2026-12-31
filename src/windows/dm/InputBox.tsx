@@ -7,7 +7,7 @@ import { Icon, type IconName } from './Icon'
 import { Odds } from './Odds'
 
 const ICONS: Record<Entry['kind'], IconName | null> = {
-  npc: null, player: null, image: null, song: 'note', fight: 'swords', session: 'scroll', module: 'scroll', place: 'scroll', reference: 'scroll', printable: 'scroll',
+  npc: null, player: null, image: null, song: 'note', fight: 'swords', game: 'tower', session: 'scroll', module: 'scroll', place: 'scroll', reference: 'scroll', printable: 'scroll',
 }
 
 /** The one input: finds anything, gives odds and applies wounds, blood and XP. */
@@ -66,7 +66,8 @@ export function InputBox() {
       if (app.mode === 'plan') app.openFight(id)
       else if (state.live.combat) app.go('combat')
       else app.dispatch({ type: 'combat/prepare', fight: id })
-    } else app.open(id)
+    } else if (kind === 'game') app.playMinigame(id)
+    else app.open(id)
     close()
   }
   const submit = (toTv: boolean) => {

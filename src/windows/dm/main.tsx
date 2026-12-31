@@ -19,7 +19,8 @@ import { Icon } from './Icon'
 import { InputBox } from './InputBox'
 import { MediaScreen } from './Media'
 import { FightScreen } from './Fights'
-import { focusNotes } from './Notes'
+import { MinigameScreen } from './Minigames'
+import { WITH_NOTES, focusNotes } from './Notes'
 import { NpcScreen } from './People'
 import { PlayerList } from './Players'
 import { QuickBar } from './Quick'
@@ -33,7 +34,7 @@ import { WindowButtons } from './WindowButtons'
 /** The left side of each screen. Whatever is looked up opens on the right, in the desk. */
 const MAIN: Record<Screen, ComponentType> = {
   scene: Reader, texts: Reader, players: PlayerList, combat: CombatScreen, npcs: NpcScreen, media: MediaScreen,
-  calendar: CalendarScreen, fights: FightScreen, statistics: StatisticsScreen,
+  calendar: CalendarScreen, fights: FightScreen, statistics: StatisticsScreen, minigames: MinigameScreen,
 }
 
 function Root() {
@@ -83,7 +84,7 @@ function Table() {
         <InputBox />
         <CalendarCorner />
       </div>
-      <main className="screen" data-screen={screen}>
+      <main className="screen" data-screen={screen} data-mode={app.mode}>
         <Main key={screen === 'scene' || screen === 'texts' ? `${screen}-${visit.page}` : screen} />
         <Desk />
         <WebPlayer />
@@ -121,7 +122,7 @@ function Table() {
 }
 
 /** Where Tab goes through the fields, as in any form. Anywhere else it goes to the next screen. */
-const FORMS = 'form, dialog, .popover, .fields, .identity, .npc-editor, .fight-plan'
+const FORMS = 'form, dialog, .popover, .fields, .identity, .npc-editor, .fight-plan, .minigame-values, .minigame-group'
 
 interface Commands {
   toggleHelp: () => void
@@ -133,13 +134,13 @@ interface Commands {
 function useKeyboard({ toggleHelp, help, closeReview }: Commands) {
   const app = useApp()
 
-  /** While playing, to the scene and into the notes, and out again. While planning, the notes of the session being read, or of the current one. */
+  /** While playing, into the notes, going to the scene if they are not at hand, and out again. While planning, the notes of the session being read, or of the current one. */
   const toggleNotes = () => {
     if (app.mode === 'session') {
       const area = document.querySelector<HTMLTextAreaElement>('.notes textarea')
       if (area && document.activeElement === area) return area.blur()
       focusNotes()
-      if (app.screen !== 'scene') app.go('scene')
+      if (!WITH_NOTES.includes(app.screen)) app.go('scene')
       return
     }
     const { pages, currentSession } = app.state.campaign
@@ -194,7 +195,12 @@ function useKeyboard({ toggleHelp, help, closeReview }: Commands) {
       if (key === 't') {
         // Whatever is open decides, so that a second form sends its own portrait.
         const send = (inside: string) => document.querySelector<HTMLElement>(`${inside} .to-tv[data-text=true][data-live=false]`)
-        return done(), (send('.desk-body') ?? send('.statistics'))?.click()
+        return done(), (send('.desk-body') ?? send('.statistics') ?? send('.minigame'))?.click()
+      }
+      if (key === ' ' && app.screen === 'minigames' && app.mode === 'session' && !(e.target instanceof HTMLSelectElement)) {
+        // On something that is being done, it does it.
+        const doing = document.activeElement?.closest('.happening')?.querySelector<HTMLElement>('[data-go]')
+        return done(), (doing ?? document.querySelector<HTMLElement>('[data-pass]'))?.click()
       }
       if (!combat || app.screen !== 'combat') return
       if (key === ' ') return done(), dispatch({ type: e.shiftKey ? 'combat/previous' : 'combat/next' })

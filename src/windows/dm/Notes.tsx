@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { es } from '../../ui/strings'
-import { useApp } from './app'
+import { useApp, type Screen } from './app'
 import { LinkedText } from './LinkedText'
+
+/** Where the notes are at hand while playing. */
+export const WITH_NOTES: readonly Screen[] = ['scene', 'minigames']
 
 let wanted = false
 
@@ -11,7 +14,7 @@ export function focusNotes(): void {
   document.dispatchEvent(new Event('seneschal:notes'))
 }
 
-/** What happens at the table, written as it happens, under whatever the scene shows. */
+/** What happens at the table, written as it happens, under whatever the desk shows. */
 export function SessionNotes() {
   const { state, dispatch } = useApp()
   const area = useRef<HTMLTextAreaElement>(null)

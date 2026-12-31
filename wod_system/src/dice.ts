@@ -80,9 +80,23 @@ export interface Odds {
 
 export const DEFAULT_DIFFICULTY = 6
 
-export function checkOdds(check: Check, rollers: readonly Roller[]): Odds {
-  const asked = check.limit.kind === 'none' ? [] : check.limit.kind === 'trait' ? [check.limit.trait] : check.traits.filter((t) => traitKind(t) === 'ability')
-  const everybody = rollers.flatMap((r) => {
+/** Somebody with dice for a check. */
+export interface Pool {
+  id: string
+  name: string
+  dice: number
+  difficulty: number
+  /** Maximum net successes; undefined means unlimited. */
+  cap?: number
+}
+
+const limitOf = (check: Check): string[] =>
+  check.limit.kind === 'none' ? [] : check.limit.kind === 'trait' ? [check.limit.trait] : check.traits.filter((t) => traitKind(t) === 'ability')
+
+/** Everybody who can roll a check, with what they roll. */
+export function poolsFor(check: Check, rollers: readonly Roller[]): (Pool & { traits: Record<string, number> })[] {
+  const asked = limitOf(check)
+  return rollers.flatMap((r) => {
     const score = (t: string) => r.traits[t] ?? 0
     // Whoever lacks an ability with a fallback rolls that instead, at a higher difficulty.
     const { pool, harder } = rolledPool(r.traits, check.traits)
@@ -91,9 +105,14 @@ export function checkOdds(check: Check, rollers: readonly Roller[]): Odds {
     // Disciplines such as Celeridad add to the pool, but never to the cap.
     const dice = boostedPool(pool).reduce((sum, t) => sum + score(t), 0) + r.penalty
     const difficulty = Math.min(10, check.difficulty + harder)
-    const { who } = check
-    return cap === 0 || dice <= 0 ? [] : [{ id: r.id, name: r.name, dice, cap, difficulty, rank: !who ? 0 : who.by === null ? dice : score(who.by) }]
+    return cap === 0 || dice <= 0 ? [] : [{ id: r.id, name: r.name, dice, cap, difficulty, traits: r.traits }]
   })
+}
+
+export function checkOdds(check: Check, rollers: readonly Roller[]): Odds {
+  const asked = limitOf(check)
+  const { who } = check
+  const everybody = poolsFor(check, rollers).map((r) => ({ ...r, rank: !who ? 0 : who.by === null ? r.dice : (r.traits[who.by] ?? 0) }))
   const ranks = everybody.map((r) => r.rank)
   const wanted = check.who?.order === 'least' ? Math.min(...ranks) : Math.max(...ranks)
   // A tie leaves several: the table decides which of them rolls.

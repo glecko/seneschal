@@ -374,6 +374,108 @@
   height: 1.55em;
 }
 
+.resource-icon {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.24em;
+}
+
+/* The figures take what they need, and the image the rest. */
+.tv-minigame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  background: #0b100e;
+}
+
+.tv-minigame-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 34px;
+  box-sizing: border-box;
+  min-width: 480px;
+  max-width: 64cqw;
+  padding: 50px 60px 44px;
+}
+
+.tv-minigame-image {
+  position: relative;
+  overflow: hidden;
+}
+
+.tv-minigame-head b {
+  display: block;
+  color: var(--bright);
+  font: 500 62px/1.05 var(--title);
+}
+
+.tv-minigame-head span {
+  color: #b9ad86;
+  font-size: 36px;
+}
+
+.tv-minigame-columns {
+  display: flex;
+  gap: 64px;
+  align-items: start;
+  font-size: var(--letters);
+  line-height: 1.2;
+}
+
+.tv-minigame-columns > div {
+  flex: 1 1 auto;
+}
+
+.tv-minigame-columns h2 {
+  margin: 0.5em 0 0.15em;
+  color: #b9ad86;
+  font: 500 0.95em/1.2 var(--title);
+}
+
+.tv-minigame-columns h2:first-child {
+  margin-top: 0;
+}
+
+.tv-resource {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  padding: 0.2em 0;
+}
+
+.tv-resource .resource-icon {
+  color: #b9ad86;
+}
+
+.tv-resource > span {
+  flex: 1 1 auto;
+}
+
+.tv-resource b {
+  margin-left: 0.7em;
+  color: var(--bright);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: right;
+}
+
+/* Nothing left: redder than the worst of the colours. */
+.tv-resource b[data-kind='unknown'] {
+  color: #8b9388;
+}
+
+.tv-resource b[data-kind='empty'],
+.minigame-read[data-empty='true'] {
+  color: #ff2d1a;
+}
+
 .tv-party {
   --row: 118px;
   position: absolute;
